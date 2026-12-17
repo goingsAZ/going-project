@@ -142,3 +142,33 @@ export function discardedCount(state: RefoodState): number {
 export function removeShoppingItem(state: RefoodState, id: string): RefoodState {
   return { ...state, shopping: state.shopping.filter((item) => item.id !== id) };
 }
+
+export function noReactions(): Reactions {
+  return { 인: "none", 형: "none", 희: "none", 하: "none" };
+}
+
+/**
+ * Saves a meal. Each used-up ingredient leaves the fridge (the copy that
+ * expires first) and goes on the shopping list.
+ */
+export function recordMeal(
+  state: RefoodState,
+  input: Omit<MealRecord, "id">,
+  today: IsoDate
+): RefoodState {
+  let next: RefoodState = {
+    ...state,
+    meals: [...state.meals, { ...input, id: newId() }],
+  };
+  for (const name of input.usedUp) {
+    const item = sortedInventory(next).find((other) => other.name === name);
+    next = item
+      ? removeFromInventory(next, item, "used", today)
+      : { ...next, shopping: addToShopping(next.shopping, name, today) };
+  }
+  return next;
+}
+
+export function mealsOn(state: RefoodState, date: IsoDate): MealRecord[] {
+  return state.meals.filter((meal) => meal.date === date);
+}
