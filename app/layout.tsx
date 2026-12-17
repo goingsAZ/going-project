@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Outfit } from "next/font/google";
 import "./globals.css";
+import { AppHeader } from "@/components/refood/app-header";
 import { AppNav } from "@/components/refood/app-nav";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={cn("h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", outfit.variable, geistHeading.variable)}
     >
       <body className="min-h-full flex flex-col">
+        <AppHeader />
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-6 pb-28">
           {children}
         </main>
