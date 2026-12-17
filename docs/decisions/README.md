@@ -5,3 +5,6 @@
 - [ui-composition](ui-composition.md) — Read when choosing UI components, page composition, visual tokens, or custom interface boundaries.
 - [dependency-versions](dependency-versions.md) — Read when upgrading dependencies, pinning versions, or wondering why TypeScript stays on 6.x.
 - [skill-installation](skill-installation.md) — Read when installing, updating, or editing project skills, or wondering why `.claude/skills` holds copies instead of symlinks.
+- [data-storage](data-storage.md) — Read when deciding where app data lives, adding login or family sharing, or migrating saved records.
+- [menu-recommendation](menu-recommendation.md) — Read when changing which menus are recommended, their order, the recipe list, or how family reactions affect recommendations.
+- [ingredient-usage](ingredient-usage.md) — Read when changing how ingredients leave the fridge, the shopping list, or discard records.
