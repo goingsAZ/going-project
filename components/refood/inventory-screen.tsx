@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { RefrigeratorIcon, TriangleAlertIcon } from "lucide-react";
 
 import { ScreenHeader, ScreenSkeleton } from "@/components/refood/screen";
@@ -88,9 +88,18 @@ function RegisterForm({
   const [expiresOn, setExpiresOn] = useState("");
   const [errors, setErrors] = useState<{ name?: string; expiresOn?: string }>({});
   const [duplicate, setDuplicate] = useState<Draft | null>(null);
+  const saving = useRef(false);
 
-  function save(draft: Draft) {
-    updateRefood((state) => addIngredient(state, draft, todayIso()));
+  async function save(draft: Draft) {
+    // A double tap must not register the same ingredient twice while saving.
+    if (saving.current) return;
+    saving.current = true;
+    // Keep what was typed when saving fails, so it can be tried again.
+    const saved = await updateRefood((state) =>
+      addIngredient(state, draft, todayIso())
+    );
+    saving.current = false;
+    if (!saved) return;
     setName("");
     setExpiresOn("");
     setDuplicate(null);

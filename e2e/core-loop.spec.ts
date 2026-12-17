@@ -19,9 +19,14 @@ async function register(page: Page, name: string, expiresOn: string) {
 test("재료 등록부터 추천, 기록, 장보기까지 한 바퀴 돌고 다시 열어도 남는다", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
+  // 데이터는 계정에 저장되므로 매번 새 계정으로 시작한다(이메일 확인은 꺼져 있다).
+  const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
+  await page.goto("/auth/sign-up?next=/");
+  await page.getByLabel("이메일").fill(email);
+  await page.getByLabel("비밀번호", { exact: true }).fill("e2e-password-1");
+  await page.getByLabel("비밀번호 확인").fill("e2e-password-1");
+  await page.getByRole("button", { name: /가입/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("냉장고");
 
   await register(page, "두부", isoInDays(1));
   await register(page, "대파", isoInDays(5));
@@ -54,4 +59,23 @@ test("재료 등록부터 추천, 기록, 장보기까지 한 바퀴 돌고 다�
   await page.goto("/");
   await expect(page.locator("[data-name]")).toHaveCount(1);
   await expect(page.locator('[data-name="대파"]')).toBeVisible();
+
+  // 같은 계정으로 다른 기기(새 브라우저 컨텍스트)에서 로그인해도 이어진다.
+  const other = await page.context().browser()!.newContext();
+  const otherPage = await other.newPage();
+  await otherPage.goto("/auth/login?next=/");
+  await otherPage.getByLabel("이메일").fill(email);
+  await otherPage.getByLabel("비밀번호").fill("e2e-password-1");
+  await otherPage.getByRole("button", { name: /로그인/ }).last().click();
+  await expect(otherPage.locator('[data-name="대파"]')).toBeVisible();
+  await otherPage.goto("/calendar");
+  await expect(otherPage.getByRole("article", { name: "간장 두부조림" })).toBeVisible();
+  await other.close();
+});
+
+test("로그인하지 않고 열면 원래 가려던 주소를 달고 로그인 화면으로 간다", async ({
+  page,
+}) => {
+  await page.goto("/shopping");
+  await expect(page).toHaveURL(/\/auth\/login\?next=%2Fshopping/);
 });

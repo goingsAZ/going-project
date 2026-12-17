@@ -3,12 +3,15 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { RecommendScreen } from "@/components/refood/recommend-screen";
 import { addIngredient, type MealRecord } from "@/lib/refood/state";
-import { updateRefood } from "@/lib/refood/store";
+import { createFakeRepository } from "@/lib/refood/fake-repository";
+import { configureRefood, loadRefood, updateRefood } from "@/lib/refood/store";
 
 const TODAY = "2026-12-17";
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
+  configureRefood(createFakeRepository());
+  await loadRefood();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 17, 9, 0, 0));
 });
@@ -17,9 +20,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function stock(...items: [name: string, expiresOn: string][]) {
+async function stock(...items: [name: string, expiresOn: string][]) {
   for (const [name, expiresOn] of items) {
-    updateRefood((state) => addIngredient(state, { name, expiresOn }, TODAY));
+    await updateRefood((state) => addIngredient(state, { name, expiresOn }, TODAY));
   }
 }
 
@@ -35,18 +38,18 @@ function titles() {
 }
 
 describe("메뉴 추천", () => {
-  test("필요한 재료가 모두 재고에 있는 레시피만 나오고 기본양념은 따지지 않는다", () => {
+  test("필요한 재료가 모두 재고에 있는 레시피만 나오고 기본양념은 따지지 않는다", async () => {
     // 계란찜: 계란, 대파 + 기본양념(소금, 참기름)
     // 계란말이: 계란, 대파, 당근 → 당근이 없으므로 나오지 않는다
-    stock(["계란", "2026-12-25"], ["대파", "2026-12-26"]);
+    await stock(["계란", "2026-12-25"], ["대파", "2026-12-26"]);
 
     render(<RecommendScreen />);
 
     expect(titles()).toEqual(["계란찜"]);
   });
 
-  test("유통기한이 가장 임박한 재료를 쓰는 레시피가 위에 나온다", () => {
-    stock(
+  test("유통기한이 가장 임박한 재료를 쓰는 레시피가 위에 나온다", async () => {
+    await stock(
       ["계란", "2026-12-25"],
       ["대파", "2026-12-26"],
       ["두부", "2026-12-18"]
@@ -58,8 +61,8 @@ describe("메뉴 추천", () => {
     expect(titles()).toEqual(["간장 두부조림", "계란찜"]);
   });
 
-  test("각 추천에는 요리 이름, 필요한 재료, 조리 순서가 보인다", () => {
-    stock(["계란", "2026-12-25"], ["대파", "2026-12-26"]);
+  test("각 추천에는 요리 이름, 필요한 재료, 조리 순서가 보인다", async () => {
+    await stock(["계란", "2026-12-25"], ["대파", "2026-12-26"]);
 
     render(<RecommendScreen />);
 
@@ -74,9 +77,9 @@ describe("메뉴 추천", () => {
     expect(steps[0]).toHaveTextContent("계란 3개에 물 150ml");
   });
 
-  test("매운 레시피에는 맵다는 표시가 붙는다", () => {
+  test("매운 레시피에는 맵다는 표시가 붙는다", async () => {
     // 김치볶음밥(매움): 김치, 계란, 대파 / 계란찜(안 매움): 계란, 대파
-    stock(["김치", "2026-12-20"], ["계란", "2026-12-25"], ["대파", "2026-12-26"]);
+    await stock(["김치", "2026-12-20"], ["계란", "2026-12-25"], ["대파", "2026-12-26"]);
 
     render(<RecommendScreen />);
 
@@ -86,8 +89,8 @@ describe("메뉴 추천", () => {
     expect(within(egg).queryByText("매워요")).not.toBeInTheDocument();
   });
 
-  test("이전에 기록한 레시피에는 지난 기록의 식구별 반응이 함께 보인다", () => {
-    stock(["계란", "2026-12-25"], ["대파", "2026-12-26"], ["두부", "2026-12-18"]);
+  test("이전에 기록한 레시피에는 지난 기록의 식구별 반응이 함께 보인다", async () => {
+    await stock(["계란", "2026-12-25"], ["대파", "2026-12-26"], ["두부", "2026-12-18"]);
     const older: MealRecord = {
       id: "m1",
       date: "2026-12-01",
@@ -103,7 +106,7 @@ describe("메뉴 추천", () => {
       date: "2026-12-10",
       reactions: { 인: "liked", 형: "none", 희: "liked", 하: "disliked" },
     };
-    updateRefood((state) => ({ ...state, meals: [latest, older] }));
+    await updateRefood((state) => ({ ...state, meals: [latest, older] }));
 
     render(<RecommendScreen />);
 
@@ -118,8 +121,8 @@ describe("메뉴 추천", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("만들 수 있는 레시피가 없으면 비어 있다는 사실과 재료 등록으로 가는 길을 보여 준다", () => {
-    stock(["참외피클", "2026-12-25"]);
+  test("만들 수 있는 레시피가 없으면 비어 있다는 사실과 재료 등록으로 가는 길을 보여 준다", async () => {
+    await stock(["참외피클", "2026-12-25"]);
 
     render(<RecommendScreen />);
 

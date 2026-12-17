@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { AUTH_DEFAULT_DESTINATION } from "@/lib/auth";
 import { safeNextPath } from "@/lib/safe-next-path";
+import { forgetRefood } from "@/lib/refood/store";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +58,8 @@ export function SignUpForm({
       if (!data.session) {
         throw new Error("가입은 됐지만 로그인하지 못했어요. 로그인해 주세요.");
       }
+      // A different account may sign in on this tab: drop the previous one's data.
+      forgetRefood();
       router.push(safeNextPath(next, AUTH_DEFAULT_DESTINATION));
       router.refresh();
     } catch (error: unknown) {
