@@ -1,0 +1,211 @@
+"use client";
+
+import { useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+
+import { ScreenHeader, ScreenSkeleton } from "@/components/refood/screen";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { todayIso } from "@/lib/refood/date";
+import { findRecipe, type Recipe } from "@/lib/refood/recipes";
+import {
+  hasIngredient,
+  MEMBERS,
+  noReactions,
+  recordMeal,
+  type Reaction,
+  type RefoodState,
+} from "@/lib/refood/state";
+import { updateRefood, useRefood } from "@/lib/refood/store";
+
+const REACTION_OPTIONS: { value: Reaction; label: string }[] = [
+  { value: "liked", label: "잘 먹음" },
+  { value: "disliked", label: "싫어함" },
+  { value: "none", label: "표시 안 함" },
+];
+
+export function RecordScreen({ recipeId }: { recipeId: string }) {
+  const state = useRefood();
+  const recipe = findRecipe(recipeId);
+
+  if (!recipe) {
+    return <ScreenHeader title="식사 기록" description="찾을 수 없는 메뉴예요." />;
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <ScreenHeader
+        title={`${recipe.name} 기록`}
+        description="먹은 날과 식구 반응을 남기고, 다 쓴 재료를 체크하세요."
+      />
+      {state === null ? <ScreenSkeleton /> : <RecordForm recipe={recipe} state={state} />}
+    </div>
+  );
+}
+
+function RecordForm({ recipe, state }: { recipe: Recipe; state: RefoodState }) {
+  const router = useRouter();
+  const [date, setDate] = useState(todayIso);
+  const [comment, setComment] = useState("");
+  const [reactions, setReactions] = useState(noReactions);
+  const [usedUp, setUsedUp] = useState<string[]>([]);
+  const [dateError, setDateError] = useState(false);
+  const saved = useRef(false);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!date) {
+      setDateError(true);
+      return;
+    }
+    // A double tap must not record the same meal twice before navigation.
+    if (saved.current) return;
+    saved.current = true;
+    updateRefood((current) =>
+      recordMeal(
+        current,
+        {
+          date,
+          recipeId: recipe.id,
+          recipeName: recipe.name,
+          comment: comment.trim(),
+          reactions,
+          usedUp,
+        },
+        todayIso()
+      )
+    );
+    router.push(`/calendar?date=${date}`);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate>
+      <FieldGroup>
+        <Card>
+          <CardContent>
+            <FieldGroup>
+              <Field data-invalid={dateError || undefined}>
+                <FieldLabel htmlFor="meal-date">날짜</FieldLabel>
+                <Input
+                  id="meal-date"
+                  type="date"
+                  value={date}
+                  onChange={(event) => {
+                    setDate(event.target.value);
+                    setDateError(false);
+                  }}
+                  aria-invalid={dateError || undefined}
+                />
+                {dateError && <FieldError>날짜를 골라 주세요.</FieldError>}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="meal-comment">코멘트</FieldLabel>
+                <Textarea
+                  id="meal-comment"
+                  placeholder="예: 간이 조금 셌다"
+                  value={comment}
+                  onChange={(event) => setComment(event.target.value)}
+                />
+              </Field>
+            </FieldGroup>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent>
+            <FieldSet>
+              <FieldLegend>식구 반응</FieldLegend>
+              <FieldGroup className="gap-4">
+                {MEMBERS.map((member) => (
+                  <Field key={member} orientation="horizontal">
+                    <FieldLabel className="w-6 shrink-0">{member}</FieldLabel>
+                    <ToggleGroup
+                      aria-label={`${member} 반응`}
+                      variant="outline"
+                      size="sm"
+                      spacing={0}
+                      value={[reactions[member]]}
+                      onValueChange={(value) => {
+                        // Tapping the pressed option again keeps it selected.
+                        if (value.length === 0) return;
+                        setReactions((current) => ({
+                          ...current,
+                          [member]: value[0] as Reaction,
+                        }));
+                      }}
+                    >
+                      {REACTION_OPTIONS.map((option) => (
+                        <ToggleGroupItem key={option.value} value={option.value}>
+                          {option.label}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </Field>
+                ))}
+              </FieldGroup>
+            </FieldSet>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent>
+            <FieldSet>
+              <FieldLegend>다 쓴 재료</FieldLegend>
+              <FieldDescription>
+                체크한 재료는 냉장고에서 빠지고 장보기 목록에 들어가요.
+              </FieldDescription>
+              <FieldGroup className="gap-3">
+                {recipe.ingredients.map((ingredient) => {
+                  const id = `used-${ingredient.name}`;
+                  const note = ingredient.basic
+                    ? "기본양념"
+                    : hasIngredient(state, ingredient.name)
+                      ? null
+                      : "냉장고에 없음";
+                  return (
+                    <Field key={ingredient.name} orientation="horizontal">
+                      <Checkbox
+                        id={id}
+                        checked={usedUp.includes(ingredient.name)}
+                        onCheckedChange={(checked) =>
+                          setUsedUp((current) =>
+                            checked
+                              ? [...current, ingredient.name]
+                              : current.filter((name) => name !== ingredient.name)
+                          )
+                        }
+                      />
+                      <FieldLabel htmlFor={id} className="font-normal">
+                        {ingredient.name}
+                        {note && (
+                          <span className="text-muted-foreground">· {note}</span>
+                        )}
+                      </FieldLabel>
+                    </Field>
+                  );
+                })}
+              </FieldGroup>
+            </FieldSet>
+          </CardContent>
+        </Card>
+
+        <Button type="submit" size="lg">
+          기록 저장
+        </Button>
+      </FieldGroup>
+    </form>
+  );
+}
