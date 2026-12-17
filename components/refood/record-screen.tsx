@@ -39,8 +39,17 @@ const REACTION_OPTIONS: { value: Reaction; label: string }[] = [
 
 export function RecordScreen({ recipeId }: { recipeId: string }) {
   const state = useRefood();
-  const recipe = findRecipe(recipeId);
+  const recipe = findRecipe(recipeId, state?.customRecipes);
 
+  // The account's own recipes are known only once its data has loaded.
+  if (state === null) {
+    return (
+      <div className="flex flex-col gap-6">
+        <ScreenHeader title="식사 기록" description="불러오는 중이에요." />
+        <ScreenSkeleton />
+      </div>
+    );
+  }
   if (!recipe) {
     return <ScreenHeader title="식사 기록" description="찾을 수 없는 메뉴예요." />;
   }
@@ -51,7 +60,7 @@ export function RecordScreen({ recipeId }: { recipeId: string }) {
         title={`${recipe.name} 기록`}
         description="먹은 날과 식구 반응을 남기고, 다 쓴 재료를 체크하세요."
       />
-      {state === null ? <ScreenSkeleton /> : <RecordForm recipe={recipe} state={state} />}
+      <RecordForm recipe={recipe} state={state} />
     </div>
   );
 }

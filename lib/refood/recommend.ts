@@ -28,6 +28,8 @@ export function recommend(
   const result: Recommendation[] = [];
   for (const recipe of recipes) {
     const needed = recipe.ingredients.filter((item) => !item.basic);
+    // A recipe with nothing to check against the fridge has no expiry to rank by.
+    if (needed.length === 0) continue;
     const expiries = needed.map((item) => earliestByName.get(item.name));
     if (expiries.some((expiry) => expiry === undefined)) continue;
     result.push({

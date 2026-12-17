@@ -1,4 +1,5 @@
 import { daysBetween, type IsoDate } from "@/lib/refood/date";
+import type { Recipe } from "@/lib/refood/recipes";
 
 export type InventoryItem = {
   id: string;
@@ -39,10 +40,19 @@ export type RefoodState = {
   disposals: Disposal[];
   shopping: ShoppingItem[];
   meals: MealRecord[];
+  /** Recipes the account added itself, recommended alongside the bundled ones. */
+  customRecipes: Recipe[];
 };
 
 export function emptyState(): RefoodState {
-  return { version: 1, inventory: [], disposals: [], shopping: [], meals: [] };
+  return {
+    version: 1,
+    inventory: [],
+    disposals: [],
+    shopping: [],
+    meals: [],
+    customRecipes: [],
+  };
 }
 
 const newId = () => crypto.randomUUID();
@@ -68,6 +78,36 @@ export function addIngredient(
     addedOn: today,
   };
   return { ...state, inventory: [...state.inventory, item] };
+}
+
+export type RecipeInput = {
+  name: string;
+  spicy: boolean;
+  ingredients: { name: string; basic: boolean }[];
+  steps: string[];
+};
+
+/**
+ * Saves a recipe the user wrote. Names are tidied, blank and repeated
+ * ingredients and blank steps are dropped.
+ */
+export function addRecipe(state: RefoodState, input: RecipeInput): RefoodState {
+  const seen = new Set<string>();
+  const ingredients: Recipe["ingredients"] = [];
+  for (const ingredient of input.ingredients) {
+    const name = normalizeName(ingredient.name);
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    ingredients.push(ingredient.basic ? { name, basic: true } : { name });
+  }
+  const recipe: Recipe = {
+    id: `custom-${newId()}`,
+    name: normalizeName(input.name),
+    ...(input.spicy ? { spicy: true as const } : {}),
+    ingredients,
+    steps: input.steps.map((step) => step.trim()).filter(Boolean),
+  };
+  return { ...state, customRecipes: [...state.customRecipes, recipe] };
 }
 
 export function sortedInventory(state: RefoodState): InventoryItem[] {

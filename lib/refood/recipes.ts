@@ -325,6 +325,11 @@ export const INGREDIENT_SUGGESTIONS: string[] = [
   ),
 ].sort((a, b) => a.localeCompare(b, "ko"));
 
-export function findRecipe(id: string): Recipe | undefined {
-  return RECIPES.find((recipe) => recipe.id === id);
+/** Bundled recipes followed by the ones this account added. */
+export function allRecipes(custom: Recipe[] = []): Recipe[] {
+  return [...RECIPES, ...custom];
+}
+
+export function findRecipe(id: string, custom: Recipe[] = []): Recipe | undefined {
+  return allRecipes(custom).find((recipe) => recipe.id === id);
 }

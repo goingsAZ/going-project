@@ -1,14 +1,12 @@
-import { notFound } from "next/navigation";
-
 import { RefoodGate } from "@/components/refood/refood-gate";
 import { RecordScreen } from "@/components/refood/record-screen";
-import { findRecipe } from "@/lib/refood/recipes";
 
+// Recipes the account added are known only on the client, so an unknown id is
+// reported by the screen instead of a 404.
 export default async function RecordPage({
   params,
 }: PageProps<"/record/[recipeId]">) {
   const { recipeId } = await params;
-  if (!findRecipe(recipeId)) notFound();
   return (
     <RefoodGate>
       <RecordScreen recipeId={recipeId} />

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChefHatIcon, FlameIcon, NotebookPenIcon } from "lucide-react";
+import { ChefHatIcon, FlameIcon, NotebookPenIcon, PlusIcon } from "lucide-react";
 
 import { MemberReactions } from "@/components/refood/member-reactions";
 import { ScreenHeader, ScreenSkeleton } from "@/components/refood/screen";
@@ -26,12 +26,14 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { daysBetween, formatMonthDay, todayIso } from "@/lib/refood/date";
 import { recommend, type Recommendation } from "@/lib/refood/recommend";
-import { RECIPES } from "@/lib/refood/recipes";
+import { allRecipes } from "@/lib/refood/recipes";
 import { useRefood } from "@/lib/refood/store";
 
 export function RecommendScreen() {
   const state = useRefood();
-  const recommendations = state ? recommend(state, RECIPES) : [];
+  const recommendations = state
+    ? recommend(state, allRecipes(state.customRecipes))
+    : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -56,16 +58,28 @@ export function RecommendScreen() {
             <Link href="/" className={buttonVariants()}>
               재료 등록하러 가기
             </Link>
+            <Link href="/recipes/new" className={buttonVariants({ variant: "outline" })}>
+              <PlusIcon data-icon="inline-start" />
+              내 메뉴 직접 추가
+            </Link>
           </EmptyContent>
         </Empty>
       ) : (
-        <ul aria-label="추천 메뉴" className="flex flex-col gap-4">
-          {recommendations.map((item) => (
-            <li key={item.recipe.id}>
-              <RecommendationCard item={item} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul aria-label="추천 메뉴" className="flex flex-col gap-4">
+            {recommendations.map((item) => (
+              <li key={item.recipe.id}>
+                <RecommendationCard item={item} />
+              </li>
+            ))}
+          </ul>
+          <p className="text-center text-sm text-muted-foreground">
+            원하는 메뉴가 없나요?{" "}
+            <Link href="/recipes/new" className="font-medium underline">
+              내 메뉴 직접 추가
+            </Link>
+          </p>
+        </>
       )}
     </div>
   );

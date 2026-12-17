@@ -6,6 +6,7 @@ const PROTECTED_PATHS = [
   "/",
   "/recommend",
   "/record",
+  "/recipes",
   "/calendar",
   "/shopping",
   "/settings",
