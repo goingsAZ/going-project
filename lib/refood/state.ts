@@ -1,0 +1,144 @@
+import { daysBetween, type IsoDate } from "@/lib/refood/date";
+
+export type InventoryItem = {
+  id: string;
+  name: string;
+  expiresOn: IsoDate;
+  addedOn: IsoDate;
+};
+
+/** What happened to an ingredient that left the fridge. */
+export type Disposal = {
+  id: string;
+  name: string;
+  expiresOn: IsoDate;
+  on: IsoDate;
+  kind: "used" | "discarded";
+};
+
+export type ShoppingItem = { id: string; name: string; addedOn: IsoDate };
+
+export const MEMBERS = ["인", "형", "희", "하"] as const;
+export type Member = (typeof MEMBERS)[number];
+export type Reaction = "liked" | "disliked" | "none";
+export type Reactions = Record<Member, Reaction>;
+
+export type MealRecord = {
+  id: string;
+  date: IsoDate;
+  recipeId: string;
+  recipeName: string;
+  comment: string;
+  reactions: Reactions;
+  usedUp: string[];
+};
+
+export type RefoodState = {
+  version: 1;
+  inventory: InventoryItem[];
+  disposals: Disposal[];
+  shopping: ShoppingItem[];
+  meals: MealRecord[];
+};
+
+export function emptyState(): RefoodState {
+  return { version: 1, inventory: [], disposals: [], shopping: [], meals: [] };
+}
+
+const newId = () => crypto.randomUUID();
+
+export function normalizeName(name: string): string {
+  return name.trim().replace(/\s+/g, " ");
+}
+
+export function hasIngredient(state: RefoodState, name: string): boolean {
+  const key = normalizeName(name);
+  return state.inventory.some((item) => item.name === key);
+}
+
+export function addIngredient(
+  state: RefoodState,
+  input: { name: string; expiresOn: IsoDate },
+  today: IsoDate
+): RefoodState {
+  const item: InventoryItem = {
+    id: newId(),
+    name: normalizeName(input.name),
+    expiresOn: input.expiresOn,
+    addedOn: today,
+  };
+  return { ...state, inventory: [...state.inventory, item] };
+}
+
+export function sortedInventory(state: RefoodState): InventoryItem[] {
+  return [...state.inventory].sort(
+    (a, b) =>
+      a.expiresOn.localeCompare(b.expiresOn) || a.addedOn.localeCompare(b.addedOn)
+  );
+}
+
+export type ExpiryStatus = "expired" | "soon" | "ok";
+
+export const SOON_DAYS = 3;
+
+export function expiryStatus(expiresOn: IsoDate, today: IsoDate): ExpiryStatus {
+  const left = daysBetween(today, expiresOn);
+  if (left < 0) return "expired";
+  if (left <= SOON_DAYS) return "soon";
+  return "ok";
+}
+
+function addToShopping(
+  shopping: ShoppingItem[],
+  name: string,
+  today: IsoDate
+): ShoppingItem[] {
+  if (shopping.some((item) => item.name === name)) return shopping;
+  return [...shopping, { id: newId(), name, addedOn: today }];
+}
+
+function removeFromInventory(
+  state: RefoodState,
+  item: InventoryItem,
+  kind: Disposal["kind"],
+  today: IsoDate
+): RefoodState {
+  return {
+    ...state,
+    inventory: state.inventory.filter((other) => other.id !== item.id),
+    disposals: [
+      ...state.disposals,
+      { id: newId(), name: item.name, expiresOn: item.expiresOn, on: today, kind },
+    ],
+    shopping:
+      kind === "used"
+        ? addToShopping(state.shopping, item.name, today)
+        : state.shopping,
+  };
+}
+
+export function markUsedUp(
+  state: RefoodState,
+  itemId: string,
+  today: IsoDate
+): RefoodState {
+  const item = state.inventory.find((other) => other.id === itemId);
+  return item ? removeFromInventory(state, item, "used", today) : state;
+}
+
+export function discardIngredient(
+  state: RefoodState,
+  itemId: string,
+  today: IsoDate
+): RefoodState {
+  const item = state.inventory.find((other) => other.id === itemId);
+  return item ? removeFromInventory(state, item, "discarded", today) : state;
+}
+
+export function discardedCount(state: RefoodState): number {
+  return state.disposals.filter((entry) => entry.kind === "discarded").length;
+}
+
+export function removeShoppingItem(state: RefoodState, id: string): RefoodState {
+  return { ...state, shopping: state.shopping.filter((item) => item.id !== id) };
+}
