@@ -1,5 +1,10 @@
+import { RefoodGate } from "@/components/refood/refood-gate";
 import { InventoryScreen } from "@/components/refood/inventory-screen";
 
 export default function InventoryPage() {
-  return <InventoryScreen />;
+  return (
+    <RefoodGate>
+      <InventoryScreen />
+    </RefoodGate>
+  );
 }

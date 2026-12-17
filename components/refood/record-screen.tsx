@@ -65,7 +65,7 @@ function RecordForm({ recipe, state }: { recipe: Recipe; state: RefoodState }) {
   const [dateError, setDateError] = useState(false);
   const saved = useRef(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!date) {
       setDateError(true);
@@ -74,7 +74,7 @@ function RecordForm({ recipe, state }: { recipe: Recipe; state: RefoodState }) {
     // A double tap must not record the same meal twice before navigation.
     if (saved.current) return;
     saved.current = true;
-    updateRefood((current) =>
+    const done = await updateRefood((current) =>
       recordMeal(
         current,
         {
@@ -88,6 +88,11 @@ function RecordForm({ recipe, state }: { recipe: Recipe; state: RefoodState }) {
         todayIso()
       )
     );
+    if (!done) {
+      // Not saved: stay on the form so the record can be sent again.
+      saved.current = false;
+      return;
+    }
     router.push(`/calendar?date=${date}`);
   }
 

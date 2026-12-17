@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { AUTH_DEFAULT_DESTINATION } from "@/lib/auth";
 import { safeNextPath } from "@/lib/safe-next-path";
+import { forgetRefood } from "@/lib/refood/store";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +49,8 @@ export function LoginForm({
         password,
       });
       if (error) throw error;
+      // A different account may sign in on this tab: drop the previous one's data.
+      forgetRefood();
       router.push(safeNextPath(next, AUTH_DEFAULT_DESTINATION));
       // The shared header is rendered by the root layout, which does not
       // re-render on client navigation by itself.
