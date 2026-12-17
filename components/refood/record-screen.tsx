@@ -134,9 +134,9 @@ function RecordForm({ recipe, state }: { recipe: Recipe; state: RefoodState }) {
                     <FieldLabel className="w-6 shrink-0">{member}</FieldLabel>
                     <ToggleGroup
                       aria-label={`${member} 반응`}
-                      variant="outline"
+                      variant="choice"
                       size="sm"
-                      spacing={0}
+                      spacing={1}
                       value={[reactions[member]]}
                       onValueChange={(value) => {
                         // Tapping the pressed option again keeps it selected.
