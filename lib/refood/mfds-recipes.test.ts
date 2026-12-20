@@ -32,6 +32,13 @@ describe("식품안전나라 레시피 스냅샷", () => {
     }
   });
 
+  test("조리 순서에 깨진 글자(?)가 없고 마지막 단계가 문장으로 끝난다", () => {
+    for (const recipe of MFDS_RECIPES) {
+      for (const step of recipe.steps) expect(step, recipe.name).not.toContain("?");
+      expect(recipe.steps.at(-1), recipe.name).toMatch(/[.!다요)]$/);
+    }
+  });
+
   test("모든 레시피에 이름과 출처가 있고 식별자와 이름이 서로 다르다", () => {
     expect(new Set(MFDS_RECIPES.map((r) => r.id)).size).toBe(MFDS_RECIPES.length);
     expect(new Set(MFDS_RECIPES.map((r) => r.name)).size).toBe(MFDS_RECIPES.length);

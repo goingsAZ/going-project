@@ -155,6 +155,39 @@ describe("식품안전나라 행을 레시피로 정리", () => {
     expect(convertRow(row({ parts: "두부 100g", steps: steps(7) }))).toBeNull();
   });
 
+  test("조리 순서에 깨진 글자(?)가 있으면 담지 않는다", () => {
+    const broken = convertRow(
+      row({
+        parts: "양배추 1/4통, 돼지고기 100g",
+        steps: ["1. 양배추 위에 ?을 넣고 돌돌 만다.", "2. 한 번 더 찐다."],
+      })
+    );
+    const times = convertRow(
+      row({ parts: "감자 1개", steps: ["1. 감자는 2cm ? 2cm 크기로 썬다."] })
+    );
+
+    expect(broken).toBeNull();
+    expect(times).toBeNull();
+  });
+
+  test("마지막 조리 단계가 문장 중간에서 끊기면 담지 않는다", () => {
+    const cut = convertRow(
+      row({
+        parts: "콩나물 100g",
+        steps: ["1. 콩나물을 삶는다.", "2. 소금 간을 하고 마지막에 부추를 넣고"],
+      })
+    );
+    const finished = convertRow(
+      row({
+        parts: "콩나물 100g",
+        steps: ["1. 콩나물을 삶는다.", "2. 소금 간을 하고 그릇에 담는다"],
+      })
+    );
+
+    expect(cut).toBeNull();
+    expect(finished).not.toBeNull();
+  });
+
   test("기본양념뿐이거나 조리 순서가 없으면 담지 않는다", () => {
     expect(convertRow(row({ parts: "소금 1g, 설탕 1g" }))).toBeNull();
     expect(convertRow(row({ parts: "두부 100g", steps: [] }))).toBeNull();

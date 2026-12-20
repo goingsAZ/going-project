@@ -16,6 +16,8 @@ export const MAX_MAIN_INGREDIENTS = 6;
 export const MAX_STEPS = 6;
 
 const MAX_DB_STEPS = 20;
+/** A finished step ends like a sentence; the DB sometimes cuts the last one short. */
+const FINISHED_STEP = /[.!다요)]$/;
 
 const LOOKUP = new Map<string, RecipeIngredient>();
 for (const [name, aliases] of Object.entries(BASIC_VOCABULARY)) {
@@ -138,6 +140,9 @@ export function convertRow(row: RawRecipeRow): Recipe | null {
 
   const steps = parseSteps(row);
   if (steps.length === 0 || steps.length > MAX_STEPS) return null;
+  // The DB turns characters it cannot store (①, ×) into "?" and truncates some steps.
+  if (steps.some((step) => step.includes("?"))) return null;
+  if (!FINISHED_STEP.test(steps[steps.length - 1])) return null;
 
   const ingredients = parseIngredients(row.RCP_PARTS_DTLS ?? "", name);
   if (!ingredients) return null;
