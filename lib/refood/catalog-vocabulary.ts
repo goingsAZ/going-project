@@ -213,11 +213,13 @@ export const SECTION_LABELS = new Set([
   "육수",
 ]);
 
-/** Ingredients whose presence makes a dish spicy for the children. */
+/**
+ * Ingredients whose presence makes a dish spicy for the children. Plain 고추
+ * (홍고추, 청고추) is left out: it is often only a garnish.
+ */
 export const SPICY_INGREDIENTS = new Set([
   "고춧가루",
   "고추장",
   "청양고추",
-  "고추",
   "김치",
 ]);

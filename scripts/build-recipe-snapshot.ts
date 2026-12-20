@@ -2,19 +2,23 @@
  * Builds lib/refood/mfds-recipes.ts from a raw COOKRCP01 download.
  *
  *   bun scripts/fetch-recipe-db.ts <raw.json>
- *   bun scripts/build-recipe-snapshot.ts <raw.json>
+ *   bun scripts/build-recipe-snapshot.ts <raw.json> [--allow-removal]
+ *
+ * Recorded meals point at recipe ids, so the build stops when a recipe of the
+ * current snapshot would disappear. Pass --allow-removal once that is intended.
  *
  * The result is committed; the app never calls the API at run time.
  */
 import { readFile, writeFile } from "node:fs/promises";
 
-import { buildCatalog, type RawRecipeRow } from "../lib/refood/catalog";
+import { buildCatalog, removedIds, type RawRecipeRow } from "../lib/refood/catalog";
+import { MFDS_RECIPES } from "../lib/refood/mfds-recipes";
 import { RECIPES } from "../lib/refood/recipes";
 
 const OUTPUT = new URL("../lib/refood/mfds-recipes.ts", import.meta.url);
 
 async function main() {
-  const input = process.argv[2];
+  const input = process.argv.slice(2).find((arg) => !arg.startsWith("--"));
   if (!input) throw new Error("Usage: bun scripts/build-recipe-snapshot.ts <raw.json>");
 
   const rows = JSON.parse(await readFile(input, "utf8")) as RawRecipeRow[];
@@ -22,6 +26,15 @@ async function main() {
     rows,
     RECIPES.map((recipe) => recipe.name)
   );
+
+  const gone = removedIds(MFDS_RECIPES, catalog);
+  if (gone.length > 0 && !process.argv.includes("--allow-removal")) {
+    throw new Error(
+      `${gone.length} recipes of the current snapshot would disappear (${gone
+        .slice(0, 5)
+        .join(", ")}...). Re-run with --allow-removal if that is intended.`
+    );
+  }
 
   const body = catalog.map((recipe) => `  ${JSON.stringify(recipe)},`).join("\n");
   await writeFile(

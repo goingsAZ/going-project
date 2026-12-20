@@ -181,3 +181,12 @@ export function buildCatalog(
   }
   return catalog;
 }
+
+/**
+ * Ids in the previous snapshot that the new one lacks. Meals already recorded
+ * point at these ids, so a rebuild must not drop them unnoticed.
+ */
+export function removedIds(previous: Recipe[], next: Recipe[]): string[] {
+  const kept = new Set(next.map((recipe) => recipe.id));
+  return previous.filter((recipe) => !kept.has(recipe.id)).map((recipe) => recipe.id);
+}

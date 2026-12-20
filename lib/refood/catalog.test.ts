@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 
-import { buildCatalog, convertRow, type RawRecipeRow } from "@/lib/refood/catalog";
+import {
+  buildCatalog,
+  convertRow,
+  removedIds,
+  type RawRecipeRow,
+} from "@/lib/refood/catalog";
 
 /** 식품안전나라 응답의 실제 모양을 따른 행. 단계는 MANUAL01.. 순서로 채운다. */
 function row(overrides: {
@@ -119,6 +124,21 @@ describe("식품안전나라 행을 레시피로 정리", () => {
     expect(mild?.spicy).toBeUndefined();
   });
 
+  test("장식으로 쓰는 홍고추·청고추만 있으면 매운맛으로 표시하지 않는다", () => {
+    const garnish = convertRow(row({ parts: "두부 100g, 홍고추 1개, 청고추 1개" }));
+
+    expect(garnish?.ingredients.map((item) => item.name)).toEqual(["두부", "고추"]);
+    expect(garnish?.spicy).toBeUndefined();
+  });
+
+  test("청양고추나 고추장이 들어가면 매운맛으로 표시한다", () => {
+    const hotPepper = convertRow(row({ parts: "두부 100g, 청양고추 1개" }));
+    const paste = convertRow(row({ parts: "두부 100g, 고추장 1큰술" }));
+
+    expect(hotPepper?.spicy).toBe(true);
+    expect(paste?.spicy).toBe(true);
+  });
+
   test("이름을 알 수 없는 재료가 하나라도 있으면 담지 않는다", () => {
     const recipe = convertRow(row({ parts: "두부 100g, 정체불명열매 20g" }));
 
@@ -226,5 +246,22 @@ describe("레시피 목록 만들기", () => {
     expect(buildCatalog(rows, []).map((r) => r.id)).toEqual(
       buildCatalog([...rows].reverse(), []).map((r) => r.id)
     );
+  });
+});
+
+describe("스냅샷을 다시 만들 때 사라지는 레시피", () => {
+  const recipe = (id: string) => ({ id, name: id, ingredients: [], steps: [] });
+
+  test("이전 스냅샷에 있던 식별자가 새 스냅샷에 없으면 알려 준다", () => {
+    const previous = [recipe("mfds-1"), recipe("mfds-2"), recipe("mfds-3")];
+    const next = [recipe("mfds-1"), recipe("mfds-3"), recipe("mfds-9")];
+
+    expect(removedIds(previous, next)).toEqual(["mfds-2"]);
+  });
+
+  test("식별자가 하나도 사라지지 않으면 빈 목록이다", () => {
+    const previous = [recipe("mfds-1")];
+
+    expect(removedIds(previous, [recipe("mfds-1"), recipe("mfds-2")])).toEqual([]);
   });
 });
