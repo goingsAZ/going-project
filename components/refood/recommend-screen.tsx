@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { ChefHatIcon, FlameIcon, NotebookPenIcon, PlusIcon } from "lucide-react";
 
 import { MemberReactions } from "@/components/refood/member-reactions";
 import { ScreenHeader, ScreenSkeleton } from "@/components/refood/screen";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -29,8 +30,11 @@ import { recommend, type Recommendation } from "@/lib/refood/recommend";
 import { allRecipes } from "@/lib/refood/recipes";
 import { useRefood } from "@/lib/refood/store";
 
+const PAGE_SIZE = 10;
+
 export function RecommendScreen() {
   const state = useRefood();
+  const [shown, setShown] = useState(PAGE_SIZE);
   const recommendations = state
     ? recommend(state, allRecipes(state.customRecipes))
     : [];
@@ -67,12 +71,20 @@ export function RecommendScreen() {
       ) : (
         <>
           <ul aria-label="추천 메뉴" className="flex flex-col gap-4">
-            {recommendations.map((item) => (
+            {recommendations.slice(0, shown).map((item) => (
               <li key={item.recipe.id}>
                 <RecommendationCard item={item} />
               </li>
             ))}
           </ul>
+          {recommendations.length > shown && (
+            <Button
+              variant="outline"
+              onClick={() => setShown((count) => count + PAGE_SIZE)}
+            >
+              추천 메뉴 더 보기 ({recommendations.length - shown}개 남음)
+            </Button>
+          )}
           <p className="text-center text-sm text-muted-foreground">
             원하는 메뉴가 없나요?{" "}
             <Link href="/recipes/new" className="font-medium underline">
@@ -111,6 +123,11 @@ function RecommendationCard({ item }: { item: Recommendation }) {
           </h3>
         </CardTitle>
         <CardDescription>{urgency(item.earliestExpiry)}</CardDescription>
+        {recipe.source === "mfds" && (
+          <p className="text-xs text-muted-foreground">
+            출처: 식품의약품안전처 식품안전나라 조리식품의 레시피 DB
+          </p>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {lastMeal && (

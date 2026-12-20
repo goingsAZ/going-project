@@ -6,6 +6,9 @@ import { addIngredient, type MealRecord } from "@/lib/refood/state";
 import { createFakeRepository } from "@/lib/refood/fake-repository";
 import { configureRefood, loadRefood, updateRefood } from "@/lib/refood/store";
 
+// 이 파일은 내장 레시피의 추천 규칙을 확인한다. 식품안전나라 스냅샷은 비워 둔다.
+vi.mock("@/lib/refood/mfds-recipes", () => ({ MFDS_RECIPES: [] }));
+
 const TODAY = "2026-12-17";
 
 beforeEach(async () => {

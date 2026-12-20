@@ -7,11 +7,15 @@ export type Recommendation = {
   /** Earliest expiry among the stocked ingredients this recipe uses. */
   earliestExpiry: IsoDate;
   lastMeal: MealRecord | undefined;
+  /** How many stocked ingredients this recipe uses (basic seasoning not counted). */
+  stockedCount: number;
 };
 
 /**
  * Recipes whose every non-basic ingredient is in stock, the one using the
- * soonest-expiring ingredient first.
+ * soonest-expiring ingredient first. Among recipes with the same soonest
+ * expiry, the one using more stocked ingredients comes first, then recipes
+ * not taken from the 식품안전나라 snapshot, then by name.
  */
 export function recommend(
   state: RefoodState,
@@ -36,10 +40,17 @@ export function recommend(
       recipe,
       earliestExpiry: (expiries as IsoDate[]).sort()[0],
       lastMeal: lastMealOf(state, recipe.id),
+      stockedCount: needed.length,
     });
   }
 
-  return result.sort((a, b) => a.earliestExpiry.localeCompare(b.earliestExpiry));
+  return result.sort(
+    (a, b) =>
+      a.earliestExpiry.localeCompare(b.earliestExpiry) ||
+      b.stockedCount - a.stockedCount ||
+      Number(a.recipe.source === "mfds") - Number(b.recipe.source === "mfds") ||
+      a.recipe.name.localeCompare(b.recipe.name, "ko")
+  );
 }
 
 function lastMealOf(state: RefoodState, recipeId: string) {
