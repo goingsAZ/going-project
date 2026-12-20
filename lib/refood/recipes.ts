@@ -1,3 +1,5 @@
+import { MFDS_RECIPES } from "@/lib/refood/mfds-recipes";
+
 export type RecipeIngredient = {
   name: string;
   /** Basic seasoning: assumed to be in the kitchen, never checked against inventory. */
@@ -8,6 +10,8 @@ export type Recipe = {
   id: string;
   name: string;
   spicy?: true;
+  /** Set for recipes taken from the 식품안전나라 레시피 DB snapshot. */
+  source?: "mfds";
   ingredients: RecipeIngredient[];
   steps: string[];
 };
@@ -319,15 +323,15 @@ export const RECIPES: Recipe[] = [
 /** Ingredient names that recipes match on, offered as suggestions when registering. */
 export const INGREDIENT_SUGGESTIONS: string[] = [
   ...new Set(
-    RECIPES.flatMap((recipe) =>
+    [...RECIPES, ...MFDS_RECIPES].flatMap((recipe) =>
       recipe.ingredients.filter((item) => !item.basic).map((item) => item.name)
     )
   ),
 ].sort((a, b) => a.localeCompare(b, "ko"));
 
-/** Bundled recipes followed by the ones this account added. */
+/** Bundled recipes, then the 식품안전나라 snapshot, then the ones this account added. */
 export function allRecipes(custom: Recipe[] = []): Recipe[] {
-  return [...RECIPES, ...custom];
+  return [...RECIPES, ...MFDS_RECIPES, ...custom];
 }
 
 export function findRecipe(id: string, custom: Recipe[] = []): Recipe | undefined {
