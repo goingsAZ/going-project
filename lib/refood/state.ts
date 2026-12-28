@@ -42,6 +42,11 @@ export type RefoodState = {
   meals: MealRecord[];
   /** Recipes the account added itself, recommended alongside the bundled ones. */
   customRecipes: Recipe[];
+  /**
+   * Recipes the account deleted. Bundled recipes live in the code, so their
+   * deletion is remembered here; there is no way to restore them in the app.
+   */
+  deletedRecipeIds: string[];
 };
 
 export function emptyState(): RefoodState {
@@ -52,6 +57,7 @@ export function emptyState(): RefoodState {
     shopping: [],
     meals: [],
     customRecipes: [],
+    deletedRecipeIds: [],
   };
 }
 
@@ -108,6 +114,15 @@ export function addRecipe(state: RefoodState, input: RecipeInput): RefoodState {
     steps: input.steps.map((step) => step.trim()).filter(Boolean),
   };
   return { ...state, customRecipes: [...state.customRecipes, recipe] };
+}
+
+/** Removes a recipe for good. Past meal records keep its name. */
+export function deleteRecipe(state: RefoodState, id: string): RefoodState {
+  return {
+    ...state,
+    customRecipes: state.customRecipes.filter((recipe) => recipe.id !== id),
+    deletedRecipeIds: [...state.deletedRecipeIds, id],
+  };
 }
 
 export function sortedInventory(state: RefoodState): InventoryItem[] {
