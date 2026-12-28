@@ -4,6 +4,13 @@ import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { ScreenHeader, ScreenSkeleton } from "@/components/refood/screen";
+import {
+  Autocomplete,
+  AutocompleteContent,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteList,
+} from "@/components/ui/autocomplete";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,13 +26,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { todayIso } from "@/lib/refood/date";
-import { findRecipe, type Recipe } from "@/lib/refood/recipes";
+import { isIsoDate, todayIso, type IsoDate } from "@/lib/refood/date";
+import { allRecipes, findRecipe, type Recipe } from "@/lib/refood/recipes";
 import {
   hasIngredient,
+  MEAL_TYPES,
   MEMBERS,
   noReactions,
+  normalizeName,
   recordMeal,
+  type MealType,
   type Reaction,
   type RefoodState,
 } from "@/lib/refood/state";
@@ -37,9 +47,22 @@ const REACTION_OPTIONS: { value: Reaction; label: string }[] = [
   { value: "none", label: "표시 안 함" },
 ];
 
-export function RecordScreen({ recipeId }: { recipeId: string }) {
+/**
+ * Records one meal. With `recipeId` the menu is that recipe (coming from a
+ * recommendation); without it the menu is picked or typed here.
+ */
+export function RecordScreen({
+  recipeId,
+  initialDate,
+}: {
+  recipeId?: string;
+  initialDate?: string;
+}) {
   const state = useRefood();
-  const recipe = findRecipe(recipeId, state?.customRecipes, state?.deletedRecipeIds);
+  const recipe =
+    recipeId === undefined
+      ? undefined
+      : findRecipe(recipeId, state?.customRecipes, state?.deletedRecipeIds);
 
   // The account's own recipes are known only once its data has loaded.
   if (state === null) {
@@ -50,36 +73,59 @@ export function RecordScreen({ recipeId }: { recipeId: string }) {
       </div>
     );
   }
-  if (!recipe) {
+  if (recipeId !== undefined && !recipe) {
     return <ScreenHeader title="식사 기록" description="찾을 수 없는 메뉴예요." />;
   }
 
   return (
     <div className="flex flex-col gap-6">
       <ScreenHeader
-        title={`${recipe.name} 기록`}
+        title={recipe ? `${recipe.name} 기록` : "식사 기록"}
         description="먹은 날과 식구 반응을 남기고, 다 쓴 재료를 체크하세요."
       />
-      <RecordForm recipe={recipe} state={state} />
+      <RecordForm
+        fixedRecipe={recipe}
+        initialDate={isIsoDate(initialDate) ? initialDate : undefined}
+        state={state}
+      />
     </div>
   );
 }
 
-function RecordForm({ recipe, state }: { recipe: Recipe; state: RefoodState }) {
+function RecordForm({
+  fixedRecipe,
+  initialDate,
+  state,
+}: {
+  fixedRecipe: Recipe | undefined;
+  initialDate: IsoDate | undefined;
+  state: RefoodState;
+}) {
   const router = useRouter();
-  const [date, setDate] = useState(todayIso);
+  const [date, setDate] = useState(() => initialDate ?? todayIso());
+  const [mealType, setMealType] = useState<MealType>("저녁");
+  const [menu, setMenu] = useState("");
   const [comment, setComment] = useState("");
   const [reactions, setReactions] = useState(noReactions);
   const [usedUp, setUsedUp] = useState<string[]>([]);
   const [dateError, setDateError] = useState(false);
+  const [menuError, setMenuError] = useState(false);
   const saved = useRef(false);
+
+  // The account's own recipes come last, so they win over a bundled namesake.
+  const recipes = fixedRecipe
+    ? []
+    : allRecipes(state.customRecipes, state.deletedRecipeIds);
+  const recipe =
+    fixedRecipe ?? recipes.findLast((item) => item.name === normalizeName(menu));
+  const menuNames = [...new Set(recipes.map((item) => item.name))];
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!date) {
-      setDateError(true);
-      return;
-    }
+    const recipeName = recipe?.name ?? normalizeName(menu);
+    setDateError(!date);
+    setMenuError(!recipeName);
+    if (!date || !recipeName) return;
     // A double tap must not record the same meal twice before navigation.
     if (saved.current) return;
     saved.current = true;
@@ -88,8 +134,9 @@ function RecordForm({ recipe, state }: { recipe: Recipe; state: RefoodState }) {
         current,
         {
           date,
-          recipeId: recipe.id,
-          recipeName: recipe.name,
+          mealType,
+          recipeId: recipe?.id,
+          recipeName,
           comment: comment.trim(),
           reactions,
           usedUp,
@@ -125,6 +172,62 @@ function RecordForm({ recipe, state }: { recipe: Recipe; state: RefoodState }) {
                 />
                 {dateError && <FieldError>날짜를 골라 주세요.</FieldError>}
               </Field>
+              <Field>
+                <FieldLabel>식사 종류</FieldLabel>
+                <ToggleGroup
+                  aria-label="식사 종류"
+                  variant="choice"
+                  size="sm"
+                  spacing={1}
+                  value={[mealType]}
+                  onValueChange={(value) => {
+                    // Tapping the pressed option again keeps it selected.
+                    if (value.length > 0) setMealType(value[0] as MealType);
+                  }}
+                >
+                  {MEAL_TYPES.map((option) => (
+                    <ToggleGroupItem key={option} value={option}>
+                      {option}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </Field>
+              {!fixedRecipe && (
+                <Field data-invalid={menuError || undefined}>
+                  <FieldLabel htmlFor="meal-menu">메뉴</FieldLabel>
+                  <Autocomplete
+                    items={menuNames}
+                    limit={20}
+                    value={menu}
+                    onValueChange={(value) => {
+                      setMenu(value);
+                      setMenuError(false);
+                      // The checked ingredients belonged to the previous menu.
+                      setUsedUp([]);
+                    }}
+                  >
+                    <AutocompleteInput
+                      id="meal-menu"
+                      placeholder="예: 계란찜"
+                      autoComplete="off"
+                      aria-invalid={menuError || undefined}
+                    />
+                    <AutocompleteContent>
+                      <AutocompleteList>
+                        {(item: string) => (
+                          <AutocompleteItem key={item} value={item}>
+                            {item}
+                          </AutocompleteItem>
+                        )}
+                      </AutocompleteList>
+                    </AutocompleteContent>
+                  </Autocomplete>
+                  <FieldDescription>
+                    목록에서 고르거나 직접 적어요. 직접 적은 메뉴는 기록에만 남아요.
+                  </FieldDescription>
+                  {menuError && <FieldError>메뉴를 고르거나 적어 주세요.</FieldError>}
+                </Field>
+              )}
               <Field>
                 <FieldLabel htmlFor="meal-comment">코멘트</FieldLabel>
                 <Textarea
@@ -174,47 +277,49 @@ function RecordForm({ recipe, state }: { recipe: Recipe; state: RefoodState }) {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent>
-            <FieldSet>
-              <FieldLegend>다 쓴 재료</FieldLegend>
-              <FieldDescription>
-                체크한 재료는 냉장고에서 빠지고 장보기 목록에 들어가요.
-              </FieldDescription>
-              <FieldGroup className="gap-3">
-                {recipe.ingredients.map((ingredient) => {
-                  const id = `used-${ingredient.name}`;
-                  const note = ingredient.basic
-                    ? "기본양념"
-                    : hasIngredient(state, ingredient.name)
-                      ? null
-                      : "냉장고에 없음";
-                  return (
-                    <Field key={ingredient.name} orientation="horizontal">
-                      <Checkbox
-                        id={id}
-                        checked={usedUp.includes(ingredient.name)}
-                        onCheckedChange={(checked) =>
-                          setUsedUp((current) =>
-                            checked
-                              ? [...current, ingredient.name]
-                              : current.filter((name) => name !== ingredient.name)
-                          )
-                        }
-                      />
-                      <FieldLabel htmlFor={id} className="font-normal">
-                        {ingredient.name}
-                        {note && (
-                          <span className="text-muted-foreground">· {note}</span>
-                        )}
-                      </FieldLabel>
-                    </Field>
-                  );
-                })}
-              </FieldGroup>
-            </FieldSet>
-          </CardContent>
-        </Card>
+        {recipe && (
+          <Card>
+            <CardContent>
+              <FieldSet>
+                <FieldLegend>다 쓴 재료</FieldLegend>
+                <FieldDescription>
+                  체크한 재료는 냉장고에서 빠지고 장보기 목록에 들어가요.
+                </FieldDescription>
+                <FieldGroup className="gap-3">
+                  {recipe.ingredients.map((ingredient) => {
+                    const id = `used-${ingredient.name}`;
+                    const note = ingredient.basic
+                      ? "기본양념"
+                      : hasIngredient(state, ingredient.name)
+                        ? null
+                        : "냉장고에 없음";
+                    return (
+                      <Field key={ingredient.name} orientation="horizontal">
+                        <Checkbox
+                          id={id}
+                          checked={usedUp.includes(ingredient.name)}
+                          onCheckedChange={(checked) =>
+                            setUsedUp((current) =>
+                              checked
+                                ? [...current, ingredient.name]
+                                : current.filter((name) => name !== ingredient.name)
+                            )
+                          }
+                        />
+                        <FieldLabel htmlFor={id} className="font-normal">
+                          {ingredient.name}
+                          {note && (
+                            <span className="text-muted-foreground">· {note}</span>
+                          )}
+                        </FieldLabel>
+                      </Field>
+                    );
+                  })}
+                </FieldGroup>
+              </FieldSet>
+            </CardContent>
+          </Card>
+        )}
 
         <Button type="submit" size="lg">
           기록 저장
