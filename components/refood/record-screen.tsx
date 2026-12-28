@@ -39,7 +39,7 @@ const REACTION_OPTIONS: { value: Reaction; label: string }[] = [
 
 export function RecordScreen({ recipeId }: { recipeId: string }) {
   const state = useRefood();
-  const recipe = findRecipe(recipeId, state?.customRecipes);
+  const recipe = findRecipe(recipeId, state?.customRecipes, state?.deletedRecipeIds);
 
   // The account's own recipes are known only once its data has loaded.
   if (state === null) {

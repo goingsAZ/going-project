@@ -329,11 +329,19 @@ export const INGREDIENT_SUGGESTIONS: string[] = [
   ),
 ].sort((a, b) => a.localeCompare(b, "ko"));
 
-/** Bundled recipes, then the 식품안전나라 snapshot, then the ones this account added. */
-export function allRecipes(custom: Recipe[] = []): Recipe[] {
-  return [...RECIPES, ...MFDS_RECIPES, ...custom];
+/**
+ * Bundled recipes, then the 식품안전나라 snapshot, then the ones this account
+ * added, without the ones it deleted.
+ */
+export function allRecipes(custom: Recipe[] = [], deleted: string[] = []): Recipe[] {
+  const gone = new Set(deleted);
+  return [...RECIPES, ...MFDS_RECIPES, ...custom].filter((recipe) => !gone.has(recipe.id));
 }
 
-export function findRecipe(id: string, custom: Recipe[] = []): Recipe | undefined {
-  return allRecipes(custom).find((recipe) => recipe.id === id);
+export function findRecipe(
+  id: string,
+  custom: Recipe[] = [],
+  deleted: string[] = []
+): Recipe | undefined {
+  return allRecipes(custom, deleted).find((recipe) => recipe.id === id);
 }

@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChefHatIcon, FlameIcon, NotebookPenIcon, PlusIcon } from "lucide-react";
+import { ChefHatIcon, FlameIcon, NotebookPenIcon, PlusIcon, Trash2Icon } from "lucide-react";
 
+import { ConfirmDelete } from "@/components/refood/confirm-delete";
 import { MemberReactions } from "@/components/refood/member-reactions";
 import { ScreenHeader, ScreenSkeleton } from "@/components/refood/screen";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -28,7 +30,8 @@ import { Separator } from "@/components/ui/separator";
 import { daysBetween, formatMonthDay, todayIso } from "@/lib/refood/date";
 import { recommend, type Recommendation } from "@/lib/refood/recommend";
 import { allRecipes } from "@/lib/refood/recipes";
-import { useRefood } from "@/lib/refood/store";
+import { deleteRecipe } from "@/lib/refood/state";
+import { updateRefood, useRefood } from "@/lib/refood/store";
 
 const PAGE_SIZE = 10;
 
@@ -36,7 +39,7 @@ export function RecommendScreen() {
   const state = useRefood();
   const [shown, setShown] = useState(PAGE_SIZE);
   const recommendations = state
-    ? recommend(state, allRecipes(state.customRecipes))
+    ? recommend(state, allRecipes(state.customRecipes, state.deletedRecipeIds))
     : [];
 
   return (
@@ -128,6 +131,18 @@ function RecommendationCard({ item }: { item: Recommendation }) {
             출처: 식품의약품안전처 식품안전나라 조리식품의 레시피 DB
           </p>
         )}
+        <CardAction>
+          <ConfirmDelete
+            trigger={
+              <Button size="icon-sm" variant="ghost" aria-label={`${recipe.name} 삭제`} />
+            }
+            title={`${recipe.name} 메뉴를 삭제할까요?`}
+            description="추천 메뉴에서 영구히 빠지고 되돌릴 수 없어요. 지난 식사 기록은 그대로 남아요."
+            onConfirm={() => updateRefood((state) => deleteRecipe(state, recipe.id))}
+          >
+            <Trash2Icon />
+          </ConfirmDelete>
+        </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {lastMeal && (
