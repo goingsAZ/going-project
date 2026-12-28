@@ -21,6 +21,12 @@ export function isIsoDate(value: string | null | undefined): value is IsoDate {
   return !!value && /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
+export function addDays(iso: IsoDate, days: number): IsoDate {
+  const date = fromIsoDate(iso);
+  date.setDate(date.getDate() + days);
+  return toIsoDate(date);
+}
+
 /** Whole days from `from` to `to`; negative when `to` is earlier. */
 export function daysBetween(from: IsoDate, to: IsoDate): number {
   const ms = Date.UTC(...parts(to)) - Date.UTC(...parts(from));

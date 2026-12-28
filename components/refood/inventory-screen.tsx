@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { RefrigeratorIcon, TriangleAlertIcon } from "lucide-react";
 
 import { ScreenHeader, ScreenSkeleton } from "@/components/refood/screen";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -299,11 +300,14 @@ function InventoryList({
           })}
         </ItemGroup>
       )}
-      {discarded > 0 && (
+      <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          지금까지 버린 재료 {discarded}개
+          {discarded > 0 && `지금까지 버린 재료 ${discarded}개`}
         </p>
-      )}
+        <Link href="/discarded" className={buttonVariants({ variant: "link", size: "sm" })}>
+          버린 재료 보기
+        </Link>
+      </div>
     </section>
   );
 }
