@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarDaysIcon, PlusIcon } from "lucide-react";
+import { CalendarDaysIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { ko } from "react-day-picker/locale";
 
+import { ConfirmDelete } from "@/components/refood/confirm-delete";
 import { MemberReactions } from "@/components/refood/member-reactions";
 import { ScreenHeader, ScreenSkeleton } from "@/components/refood/screen";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import {
   Card,
@@ -34,8 +35,8 @@ import {
   todayIso,
   type IsoDate,
 } from "@/lib/refood/date";
-import { mealsOn, type RefoodState } from "@/lib/refood/state";
-import { useRefood } from "@/lib/refood/store";
+import { deleteMeal, mealsOn, type RefoodState } from "@/lib/refood/state";
+import { updateRefood, useRefood } from "@/lib/refood/store";
 
 export function CalendarScreen({ initialDate }: { initialDate?: string }) {
   const state = useRefood();
@@ -129,11 +130,29 @@ function MealCalendar({
             <Card key={meal.id} role="article" aria-labelledby={`meal-${meal.id}`}>
               <CardHeader>
                 <CardTitle id={`meal-${meal.id}`}>{meal.recipeName}</CardTitle>
-                {meal.mealType && (
-                  <CardAction>
-                    <Badge variant="secondary">{meal.mealType}</Badge>
-                  </CardAction>
-                )}
+                <CardAction className="flex items-center gap-2">
+                  {meal.mealType && <Badge variant="secondary">{meal.mealType}</Badge>}
+                  <ConfirmDelete
+                    trigger={
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={`${meal.recipeName} 기록 삭제`}
+                      />
+                    }
+                    title={`${meal.recipeName} 기록을 삭제할까요?`}
+                    description={
+                      meal.usedUp.length > 0
+                        ? "이 식사 기록이 영구히 사라지고 되돌릴 수 없어요. 냉장고와 장보기 목록은 바뀌지 않아요."
+                        : "이 식사 기록이 영구히 사라지고 되돌릴 수 없어요."
+                    }
+                    onConfirm={() =>
+                      updateRefood((current) => deleteMeal(current, meal.id))
+                    }
+                  >
+                    <Trash2Icon />
+                  </ConfirmDelete>
+                </CardAction>
                 {meal.comment && (
                   <CardDescription className="whitespace-pre-line">
                     {meal.comment}
