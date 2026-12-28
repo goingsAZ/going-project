@@ -281,6 +281,14 @@ export function recordMeal(
   return next;
 }
 
+/**
+ * Removes one meal record. The ingredients it marked as used up stay where the
+ * record put them (docs/decisions/ingredient-usage.md).
+ */
+export function deleteMeal(state: RefoodState, id: string): RefoodState {
+  return { ...state, meals: state.meals.filter((meal) => meal.id !== id) };
+}
+
 export function mealsOn(state: RefoodState, date: IsoDate): MealRecord[] {
   return state.meals.filter((meal) => meal.date === date);
 }
