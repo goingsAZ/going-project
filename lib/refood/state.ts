@@ -179,6 +179,39 @@ export function discardedCount(state: RefoodState): number {
   return state.disposals.filter((entry) => entry.kind === "discarded").length;
 }
 
+export type DiscardGroup = { name: string; records: Disposal[] };
+
+/**
+ * 버린 기록 between `from` and `to` (both included; an empty bound is open),
+ * grouped by ingredient name. The most often discarded comes first and each
+ * group's latest record comes first.
+ */
+export function discardsBetween(
+  state: RefoodState,
+  from: IsoDate,
+  to: IsoDate
+): DiscardGroup[] {
+  const groups = new Map<string, Disposal[]>();
+  for (const entry of state.disposals) {
+    if (entry.kind !== "discarded") continue;
+    if ((from && entry.on < from) || (to && entry.on > to)) continue;
+    groups.set(entry.name, [...(groups.get(entry.name) ?? []), entry]);
+  }
+  return [...groups]
+    .map(([name, records]) => ({
+      name,
+      records: records.sort((a, b) => b.on.localeCompare(a.on)),
+    }))
+    .sort(
+      (a, b) =>
+        b.records.length - a.records.length || a.name.localeCompare(b.name, "ko")
+    );
+}
+
+export function removeDisposal(state: RefoodState, id: string): RefoodState {
+  return { ...state, disposals: state.disposals.filter((entry) => entry.id !== id) };
+}
+
 export function removeShoppingItem(state: RefoodState, id: string): RefoodState {
   return { ...state, shopping: state.shopping.filter((item) => item.id !== id) };
 }
