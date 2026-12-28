@@ -140,7 +140,7 @@ function MealCalendar({
                         aria-label={`${meal.recipeName} 기록 삭제`}
                       />
                     }
-                    title={`${meal.recipeName} 기록을 삭제할까요?`}
+                    title={`${meal.mealType ? `${meal.mealType} ` : ""}${meal.recipeName} 기록을 삭제할까요?`}
                     description={
                       meal.usedUp.length > 0
                         ? "이 식사 기록이 영구히 사라지고 되돌릴 수 없어요. 냉장고와 장보기 목록은 바뀌지 않아요."

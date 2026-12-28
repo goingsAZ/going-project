@@ -97,6 +97,23 @@ describe("식사 기록 삭제", () => {
     expect(dialog()).not.toHaveTextContent("냉장고와 장보기");
   });
 
+  test("확인 창은 식사 종류를 함께 알리고, 종류가 없는 예전 기록은 메뉴 이름만 알린다", async () => {
+    await record("계란찜", { mealType: "아침" });
+    await record("시리얼", { mealType: undefined });
+    renderCalendar();
+
+    await openDialog("계란찜");
+    expect(within(dialog()).getByRole("heading")).toHaveTextContent(
+      /^아침 계란찜 기록을 삭제할까요\?$/
+    );
+    await click(within(dialog()).getByRole("button", { name: "취소" }));
+
+    await openDialog("시리얼");
+    expect(within(dialog()).getByRole("heading")).toHaveTextContent(
+      /^시리얼 기록을 삭제할까요\?$/
+    );
+  });
+
   test("다 쓴 재료가 있던 기록은 냉장고와 장보기가 바뀌지 않는다고도 알린다", async () => {
     await record("계란찜", { usedUp: ["계란"] });
     renderCalendar();
