@@ -24,10 +24,16 @@ export type Member = (typeof MEMBERS)[number];
 export type Reaction = "liked" | "disliked" | "none";
 export type Reactions = Record<Member, Reaction>;
 
+export const MEAL_TYPES = ["아침", "점심", "저녁", "간식"] as const;
+export type MealType = (typeof MEAL_TYPES)[number];
+
 export type MealRecord = {
   id: string;
   date: IsoDate;
-  recipeId: string;
+  /** Missing on records saved before meal types existed. */
+  mealType?: MealType;
+  /** Missing when the menu was typed in rather than picked from the recipes. */
+  recipeId?: string;
   recipeName: string;
   comment: string;
   reactions: Reactions;

@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarDaysIcon } from "lucide-react";
+import { CalendarDaysIcon, PlusIcon } from "lucide-react";
 import { ko } from "react-day-picker/locale";
 
 import { MemberReactions } from "@/components/refood/member-reactions";
 import { ScreenHeader, ScreenSkeleton } from "@/components/refood/screen";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -96,9 +98,15 @@ function MealCalendar({
       </Card>
 
       <section className="flex flex-col gap-3" aria-labelledby="day-heading">
-        <h2 id="day-heading" className="font-heading text-lg font-semibold">
-          {formatMonthDay(selected)} 식사
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="day-heading" className="font-heading text-lg font-semibold">
+            {formatMonthDay(selected)} 식사
+          </h2>
+          <Link href={`/record?date=${selected}`} className={buttonVariants({ size: "sm" })}>
+            <PlusIcon data-icon="inline-start" />
+            식사 기록 추가
+          </Link>
+        </div>
         {meals.length === 0 ? (
           <Empty className="border">
             <EmptyHeader>
@@ -106,7 +114,9 @@ function MealCalendar({
                 <CalendarDaysIcon />
               </EmptyMedia>
               <EmptyTitle>이날은 식사 기록이 없어요</EmptyTitle>
-              <EmptyDescription>추천 메뉴로 요리했다면 기록을 남겨 보세요.</EmptyDescription>
+              <EmptyDescription>
+                위의 식사 기록 추가를 누르거나, 추천 메뉴에서 골라 남겨 보세요.
+              </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
               <Link href="/recommend" className={buttonVariants({ variant: "outline" })}>
@@ -119,6 +129,11 @@ function MealCalendar({
             <Card key={meal.id} role="article" aria-labelledby={`meal-${meal.id}`}>
               <CardHeader>
                 <CardTitle id={`meal-${meal.id}`}>{meal.recipeName}</CardTitle>
+                {meal.mealType && (
+                  <CardAction>
+                    <Badge variant="secondary">{meal.mealType}</Badge>
+                  </CardAction>
+                )}
                 {meal.comment && (
                   <CardDescription className="whitespace-pre-line">
                     {meal.comment}
