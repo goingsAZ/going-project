@@ -175,6 +175,14 @@ export function discardIngredient(
   return item ? removeFromInventory(state, item, "discarded", today) : state;
 }
 
+/**
+ * Takes a wrongly registered ingredient out of the fridge. Unlike using it up
+ * or discarding it, this leaves no record and adds nothing to the shopping list.
+ */
+export function deleteIngredient(state: RefoodState, itemId: string): RefoodState {
+  return { ...state, inventory: state.inventory.filter((item) => item.id !== itemId) };
+}
+
 export function discardedCount(state: RefoodState): number {
   return state.disposals.filter((entry) => entry.kind === "discarded").length;
 }

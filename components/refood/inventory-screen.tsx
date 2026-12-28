@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
-import { RefrigeratorIcon, TriangleAlertIcon } from "lucide-react";
+import { RefrigeratorIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
 
+import { ConfirmDelete } from "@/components/refood/confirm-delete";
 import { ScreenHeader, ScreenSkeleton } from "@/components/refood/screen";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +44,7 @@ import { daysBetween, formatMonthDay, todayIso, type IsoDate } from "@/lib/refoo
 import { INGREDIENT_SUGGESTIONS } from "@/lib/refood/recipes";
 import {
   addIngredient,
+  deleteIngredient,
   discardedCount,
   discardIngredient,
   expiryStatus,
@@ -294,6 +296,22 @@ function InventoryList({
                   >
                     버림
                   </Button>
+                  <ConfirmDelete
+                    trigger={
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={`${item.name} 삭제`}
+                      />
+                    }
+                    title={`${item.name}을(를) 삭제할까요?`}
+                    description="잘못 등록한 재료를 지울 때 써요. 버린 기록과 장보기에 남지 않고 되돌릴 수 없어요. 실제로 버렸다면 버림을 눌러 주세요."
+                    onConfirm={() =>
+                      updateRefood((state) => deleteIngredient(state, item.id))
+                    }
+                  >
+                    <Trash2Icon />
+                  </ConfirmDelete>
                 </ItemActions>
               </Item>
             );
