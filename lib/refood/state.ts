@@ -208,21 +208,22 @@ export function discardedCount(state: RefoodState): number {
   return state.disposals.filter((entry) => entry.kind === "discarded").length;
 }
 
-export type DiscardGroup = { name: string; records: Disposal[] };
+export type DisposalGroup = { name: string; records: Disposal[] };
 
 /**
- * 버린 기록 between `from` and `to` (both included; an empty bound is open),
- * grouped by ingredient name. The most often discarded comes first and each
- * group's latest record comes first.
+ * 버린 기록 or 다 쓴 기록 (`kind`) between `from` and `to` (both included; an
+ * empty bound is open), grouped by ingredient name. The most frequent comes
+ * first and each group's latest record comes first.
  */
-export function discardsBetween(
+export function disposalsBetween(
   state: RefoodState,
+  kind: Disposal["kind"],
   from: IsoDate,
   to: IsoDate
-): DiscardGroup[] {
+): DisposalGroup[] {
   const groups = new Map<string, Disposal[]>();
   for (const entry of state.disposals) {
-    if (entry.kind !== "discarded") continue;
+    if (entry.kind !== kind) continue;
     if ((from && entry.on < from) || (to && entry.on > to)) continue;
     groups.set(entry.name, [...(groups.get(entry.name) ?? []), entry]);
   }

@@ -130,6 +130,18 @@ describe("냉장고 재고", () => {
     expect(inventoryRows()).toHaveLength(2);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+  test("버린 재료와 다 쓴 재료를 각각 그 탭이 열린 화면으로 연다", () => {
+    render(<InventoryScreen />);
+
+    expect(screen.getByRole("link", { name: "버린 재료 보기" })).toHaveAttribute(
+      "href",
+      "/discarded"
+    );
+    expect(screen.getByRole("link", { name: "다 쓴 재료 보기" })).toHaveAttribute(
+      "href",
+      "/discarded?tab=used"
+    );
+  });
 });
 
 describe("장보기 목록", () => {

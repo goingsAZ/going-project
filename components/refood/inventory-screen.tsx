@@ -322,9 +322,17 @@ function InventoryList({
         <p className="text-sm text-muted-foreground">
           {discarded > 0 && `지금까지 버린 재료 ${discarded}개`}
         </p>
-        <Link href="/discarded" className={buttonVariants({ variant: "link", size: "sm" })}>
-          버린 재료 보기
-        </Link>
+        <div className="flex flex-wrap justify-end">
+          <Link
+            href="/discarded?tab=used"
+            className={buttonVariants({ variant: "link", size: "sm" })}
+          >
+            다 쓴 재료 보기
+          </Link>
+          <Link href="/discarded" className={buttonVariants({ variant: "link", size: "sm" })}>
+            버린 재료 보기
+          </Link>
+        </div>
       </div>
     </section>
   );
