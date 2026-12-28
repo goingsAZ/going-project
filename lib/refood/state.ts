@@ -241,6 +241,16 @@ export function removeDisposal(state: RefoodState, id: string): RefoodState {
   return { ...state, disposals: state.disposals.filter((entry) => entry.id !== id) };
 }
 
+/** Adds a typed item. Unlike used-up ingredients, repeats are kept. */
+export function addShoppingItem(
+  state: RefoodState,
+  name: string,
+  today: IsoDate
+): RefoodState {
+  const item = { id: newId(), name: normalizeName(name), addedOn: today };
+  return { ...state, shopping: [...state.shopping, item] };
+}
+
 export function removeShoppingItem(state: RefoodState, id: string): RefoodState {
   return { ...state, shopping: state.shopping.filter((item) => item.id !== id) };
 }
