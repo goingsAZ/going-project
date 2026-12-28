@@ -25,3 +25,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 실행 중인 앱의 런타임 검증은 `next-dev-loop` 스킬(`/_next/mcp` + `agent-browser`)로 한다. 브라우저 확인을 요구하는 다른 스킬(`implement`, `build-prototype` 등)도 같은 도구를 쓴다.
 - `agent-browser`를 세션에서 처음 쓰기 전에 `agent-browser skills get core`를 실행해 설치된 버전의 사용법을 읽고 따른다.
 - Playwright(`e2e/*.spec.ts`, `bun run test:e2e`)는 반복 실행할 E2E 테스트 코드 전용이다. 런타임 검증을 Playwright 스크립트로 대신하지 않는다.
+
+# 프로젝트 맥락
+
+- 정해진 결정은 `docs/decisions/README.md`에서 작업과 맞닿은 주제만 골라 읽는다. 용어는 `GLOSSARY.md`, 제품 전제는 `PRODUCT.md`를 따른다.
