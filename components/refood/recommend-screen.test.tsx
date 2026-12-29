@@ -116,9 +116,10 @@ describe("메뉴 추천", () => {
     const [tofu, egg] = recommendations();
     const past = within(egg).getByRole("group", { name: "지난 반응" });
     expect(past).toHaveTextContent("12월 10일");
-    expect(past).toHaveTextContent("잘 먹음인, 희");
-    expect(past).toHaveTextContent("싫어함하");
-    expect(past).not.toHaveTextContent("형");
+    // 식구를 정하기 전의 반응은 가족1~가족4로 이어진다(인, 형, 희, 하 순).
+    expect(past).toHaveTextContent("잘 먹음가족1, 가족3");
+    expect(past).toHaveTextContent("싫어함가족4");
+    expect(past).not.toHaveTextContent("가족2");
     expect(
       within(tofu).queryByRole("group", { name: "지난 반응" })
     ).not.toBeInTheDocument();

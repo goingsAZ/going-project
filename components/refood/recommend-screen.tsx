@@ -30,7 +30,7 @@ import { Separator } from "@/components/ui/separator";
 import { daysBetween, formatMonthDay, todayIso } from "@/lib/refood/date";
 import { recommend, type Recommendation } from "@/lib/refood/recommend";
 import { allRecipes } from "@/lib/refood/recipes";
-import { deleteRecipe } from "@/lib/refood/state";
+import { deleteRecipe, familyMembers, type FamilyMember } from "@/lib/refood/state";
 import { updateRefood, useRefood } from "@/lib/refood/store";
 
 const PAGE_SIZE = 10;
@@ -76,7 +76,7 @@ export function RecommendScreen() {
           <ul aria-label="추천 메뉴" className="flex flex-col gap-4">
             {recommendations.slice(0, shown).map((item) => (
               <li key={item.recipe.id}>
-                <RecommendationCard item={item} />
+                <RecommendationCard item={item} members={familyMembers(state)} />
               </li>
             ))}
           </ul>
@@ -107,7 +107,13 @@ function urgency(expiresOn: string) {
   return `${formatMonthDay(expiresOn)}까지인 재료를 써요`;
 }
 
-function RecommendationCard({ item }: { item: Recommendation }) {
+function RecommendationCard({
+  item,
+  members,
+}: {
+  item: Recommendation;
+  members: FamilyMember[];
+}) {
   const { recipe, lastMeal } = item;
   const headingId = `recipe-${recipe.id}`;
 
@@ -154,7 +160,7 @@ function RecommendationCard({ item }: { item: Recommendation }) {
             <h4 className="text-xs font-medium text-muted-foreground">
               {formatMonthDay(lastMeal.date)}에 먹었을 때
             </h4>
-            <MemberReactions reactions={lastMeal.reactions} />
+            <MemberReactions members={members} reactions={lastMeal.reactions} />
           </section>
         )}
         <section className="flex flex-col gap-2">

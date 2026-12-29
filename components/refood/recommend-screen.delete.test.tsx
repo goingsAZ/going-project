@@ -94,7 +94,7 @@ describe("추천 메뉴 삭제", () => {
           recipeId: "steamed-egg",
           recipeName: "계란찜",
           comment: "부드러웠다",
-          reactions: noReactions(),
+          reactions: noReactions([]),
           usedUp: [],
         },
         "2026-12-28"

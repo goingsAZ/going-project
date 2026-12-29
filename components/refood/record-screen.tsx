@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
@@ -29,9 +30,9 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { isIsoDate, todayIso, type IsoDate } from "@/lib/refood/date";
 import { allRecipes, findRecipe, type Recipe } from "@/lib/refood/recipes";
 import {
+  currentMembers,
   hasIngredient,
   MEAL_TYPES,
-  MEMBERS,
   noReactions,
   normalizeName,
   recordMeal,
@@ -106,7 +107,8 @@ function RecordForm({
   const [mealType, setMealType] = useState<MealType>("저녁");
   const [menu, setMenu] = useState("");
   const [comment, setComment] = useState("");
-  const [reactions, setReactions] = useState(noReactions);
+  const members = currentMembers(state);
+  const [reactions, setReactions] = useState(() => noReactions(members));
   const [usedUp, setUsedUp] = useState<string[]>([]);
   const [dateError, setDateError] = useState(false);
   const [menuError, setMenuError] = useState(false);
@@ -245,34 +247,41 @@ function RecordForm({
           <CardContent>
             <FieldSet>
               <FieldLegend>식구 반응</FieldLegend>
-              <FieldGroup className="gap-4">
-                {MEMBERS.map((member) => (
-                  <Field key={member} orientation="horizontal">
-                    <FieldLabel className="w-6 shrink-0">{member}</FieldLabel>
-                    <ToggleGroup
-                      aria-label={`${member} 반응`}
-                      variant="choice"
-                      size="sm"
-                      spacing={1}
-                      value={[reactions[member]]}
-                      onValueChange={(value) => {
-                        // Tapping the pressed option again keeps it selected.
-                        if (value.length === 0) return;
-                        setReactions((current) => ({
-                          ...current,
-                          [member]: value[0] as Reaction,
-                        }));
-                      }}
-                    >
-                      {REACTION_OPTIONS.map((option) => (
-                        <ToggleGroupItem key={option.value} value={option.value}>
-                          {option.label}
-                        </ToggleGroupItem>
-                      ))}
-                    </ToggleGroup>
-                  </Field>
-                ))}
-              </FieldGroup>
+              {members.length === 0 ? (
+                <FieldDescription>
+                  식구를 추가하면 누가 잘 먹었는지 남길 수 있어요.{" "}
+                  <Link href="/settings">설정에서 식구 추가</Link>
+                </FieldDescription>
+              ) : (
+                <FieldGroup className="gap-4">
+                  {members.map((member) => (
+                    <Field key={member.id} orientation="horizontal">
+                      <FieldLabel className="w-16 shrink-0 break-keep">{member.name}</FieldLabel>
+                      <ToggleGroup
+                        aria-label={`${member.name} 반응`}
+                        variant="choice"
+                        size="sm"
+                        spacing={1}
+                        value={[reactions[member.id] ?? "none"]}
+                        onValueChange={(value) => {
+                          // Tapping the pressed option again keeps it selected.
+                          if (value.length === 0) return;
+                          setReactions((current) => ({
+                            ...current,
+                            [member.id]: value[0] as Reaction,
+                          }));
+                        }}
+                      >
+                        {REACTION_OPTIONS.map((option) => (
+                          <ToggleGroupItem key={option.value} value={option.value}>
+                            {option.label}
+                          </ToggleGroupItem>
+                        ))}
+                      </ToggleGroup>
+                    </Field>
+                  ))}
+                </FieldGroup>
+              )}
             </FieldSet>
           </CardContent>
         </Card>

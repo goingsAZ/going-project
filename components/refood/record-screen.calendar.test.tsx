@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { CalendarScreen } from "@/components/refood/calendar-screen";
 import { RecordScreen } from "@/components/refood/record-screen";
 import { createFakeRepository } from "@/lib/refood/fake-repository";
-import { addIngredient, noReactions, recordMeal } from "@/lib/refood/state";
+import { addIngredient, addMember, noReactions, recordMeal } from "@/lib/refood/state";
 import { configureRefood, loadRefood, updateRefood } from "@/lib/refood/store";
 
 const push = vi.fn();
@@ -25,6 +25,9 @@ beforeEach(async () => {
   await updateRefood((state) =>
     addIngredient(state, { name: "계란", expiresOn: "2027-01-05" }, "2026-12-28")
   );
+  for (const name of ["둘째", "막내"]) {
+    await updateRefood((state) => addMember(state, name));
+  }
 });
 
 afterEach(() => {
@@ -63,15 +66,15 @@ describe("달력에서 식사 기록 추가", () => {
     type("메뉴", "계란찜");
     choose("식사 종류", "아침");
     type("코멘트", "부드러웠다");
-    choose("희 반응", "잘 먹음");
-    choose("하 반응", "싫어함");
+    choose("둘째 반응", "잘 먹음");
+    choose("막내 반응", "싫어함");
     await save();
 
     expect(push).toHaveBeenCalledWith("/calendar?date=2026-12-27");
     expect(saved().meals[0]).toMatchObject({ recipeId: "steamed-egg" });
     view.unmount();
     render(<CalendarScreen initialDate="2026-12-27" />);
-    for (const text of ["아침", "부드러웠다", "희", "하"]) {
+    for (const text of ["아침", "부드러웠다", "둘째", "막내"]) {
       expect(card("계란찜")).toHaveTextContent(text);
     }
   });
@@ -161,7 +164,7 @@ describe("달력", () => {
           recipeId: "steamed-egg",
           recipeName: "계란찜",
           comment: "예전 기록",
-          reactions: noReactions(),
+          reactions: noReactions([]),
           usedUp: [],
         },
         "2026-12-28"

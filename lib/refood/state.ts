@@ -19,10 +19,14 @@ export type Disposal = {
 
 export type ShoppingItem = { id: string; name: string; addedOn: IsoDate };
 
-export const MEMBERS = ["인", "형", "희", "하"] as const;
-export type Member = (typeof MEMBERS)[number];
+/**
+ * A family member reactions are left for. `removed` members stay so past
+ * reactions keep the name they had (docs/decisions/family-members.md).
+ */
+export type FamilyMember = { id: string; name: string; removed?: true };
 export type Reaction = "liked" | "disliked" | "none";
-export type Reactions = Record<Member, Reaction>;
+/** Reaction per family member id. */
+export type Reactions = Record<string, Reaction>;
 
 export const MEAL_TYPES = ["아침", "점심", "저녁", "간식"] as const;
 export type MealType = (typeof MEAL_TYPES)[number];
@@ -53,6 +57,8 @@ export type RefoodState = {
    * deletion is remembered here; there is no way to restore them in the app.
    */
   deletedRecipeIds: string[];
+  /** Missing until the account sets its family members; see `familyMembers`. */
+  members?: FamilyMember[];
 };
 
 export function emptyState(): RefoodState {
@@ -256,8 +262,84 @@ export function removeShoppingItem(state: RefoodState, id: string): RefoodState 
   return { ...state, shopping: state.shopping.filter((item) => item.id !== id) };
 }
 
-export function noReactions(): Reactions {
-  return { 인: "none", 형: "none", 희: "none", 하: "none" };
+export const MAX_MEMBERS = 10;
+export const MAX_MEMBER_NAME_LENGTH = 10;
+
+/**
+ * Before members could be set, reactions were keyed by four fixed members.
+ * These keys only link those old reactions, in their original order, to the
+ * members filled in for such accounts; they are never shown.
+ */
+const LEGACY_MEMBER_IDS = ["인", "형", "희", "하"];
+
+/**
+ * Every member the account has had, removed ones included, in the order they
+ * were added. An account that never set members starts empty, or with
+ * 가족1~가족4 when its meals still hold reactions of the old fixed members.
+ */
+export function familyMembers(state: RefoodState): FamilyMember[] {
+  if (state.members) return state.members;
+  const hasLegacyReactions = state.meals.some((meal) =>
+    LEGACY_MEMBER_IDS.some((id) => id in meal.reactions)
+  );
+  if (!hasLegacyReactions) return [];
+  return LEGACY_MEMBER_IDS.map((id, index) => ({ id, name: `가족${index + 1}` }));
+}
+
+/** Members who can react to new meals. */
+export function currentMembers(state: RefoodState): FamilyMember[] {
+  return familyMembers(state).filter((member) => !member.removed);
+}
+
+/** Why `name` cannot be saved (for member `exceptId` when renaming), or `null`. */
+export function memberNameError(
+  state: RefoodState,
+  name: string,
+  exceptId?: string
+): string | null {
+  const key = normalizeName(name);
+  if (!key) return "이름을 입력해 주세요.";
+  if (key.length > MAX_MEMBER_NAME_LENGTH) {
+    return `이름은 ${MAX_MEMBER_NAME_LENGTH}자까지 쓸 수 있어요.`;
+  }
+  const members = currentMembers(state);
+  if (members.some((member) => member.id !== exceptId && member.name === key)) {
+    return "이미 있는 식구예요.";
+  }
+  if (exceptId === undefined && members.length >= MAX_MEMBERS) {
+    return `식구는 ${MAX_MEMBERS}명까지 둘 수 있어요.`;
+  }
+  return null;
+}
+
+export function addMember(state: RefoodState, name: string): RefoodState {
+  if (memberNameError(state, name)) return state;
+  const member = { id: newId(), name: normalizeName(name) };
+  return { ...state, members: [...familyMembers(state), member] };
+}
+
+export function renameMember(state: RefoodState, id: string, name: string): RefoodState {
+  if (memberNameError(state, name, id)) return state;
+  return {
+    ...state,
+    members: familyMembers(state).map((member) =>
+      member.id === id ? { ...member, name: normalizeName(name) } : member
+    ),
+  };
+}
+
+/** Leaves the member out of new meals; past reactions keep showing its name. */
+export function removeMember(state: RefoodState, id: string): RefoodState {
+  return {
+    ...state,
+    members: familyMembers(state).map((member) =>
+      member.id === id ? { ...member, removed: true as const } : member
+    ),
+  };
+}
+
+export function noReactions(members: FamilyMember[]): Reactions {
+  return Object.fromEntries(members.map((member) => [member.id, "none" as const]));
 }
 
 /**
@@ -293,3 +375,4 @@ export function deleteMeal(state: RefoodState, id: string): RefoodState {
 export function mealsOn(state: RefoodState, date: IsoDate): MealRecord[] {
   return state.meals.filter((meal) => meal.date === date);
 }
+

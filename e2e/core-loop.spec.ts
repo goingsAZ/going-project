@@ -31,6 +31,11 @@ test("재료 등록부터 추천, 기록, 장보기까지 한 바퀴 돌고 다�
   await register(page, "두부", isoInDays(1));
   await register(page, "대파", isoInDays(5));
 
+  await page.goto("/settings");
+  await page.getByLabel("새 식구 이름").fill("둘째");
+  await page.getByRole("button", { name: "추가" }).click();
+  await expect(page.getByRole("list", { name: "식구 목록" })).toContainText("둘째");
+
   await page.goto("/recommend");
   const tofu = page.getByRole("article", { name: "간장 두부조림" });
   await expect(tofu).toBeVisible();
@@ -39,7 +44,7 @@ test("재료 등록부터 추천, 기록, 장보기까지 한 바퀴 돌고 다�
   await expect(page.getByRole("heading", { name: "간장 두부조림 기록" })).toBeVisible();
   await page.getByLabel("코멘트").fill("아이들이 잘 먹었다");
   await page
-    .getByRole("group", { name: "희 반응" })
+    .getByRole("group", { name: "둘째 반응" })
     .getByRole("button", { name: "잘 먹음" })
     .click();
   await page.getByRole("checkbox", { name: "두부" }).check();
@@ -48,7 +53,7 @@ test("재료 등록부터 추천, 기록, 장보기까지 한 바퀴 돌고 다�
   await expect(page).toHaveURL(/\/calendar\?date=/);
   const meal = page.getByRole("article", { name: "간장 두부조림" });
   await expect(meal).toContainText("아이들이 잘 먹었다");
-  await expect(meal).toContainText("희");
+  await expect(meal).toContainText("둘째");
 
   await page.reload();
   await expect(page.getByRole("article", { name: "간장 두부조림" })).toBeVisible();

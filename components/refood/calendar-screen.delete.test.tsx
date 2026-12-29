@@ -48,7 +48,7 @@ async function record(recipeName: string, extra: Partial<Omit<MealRecord, "id">>
         mealType: "저녁",
         recipeName,
         comment: "",
-        reactions: noReactions(),
+        reactions: noReactions([]),
         usedUp: [],
         ...extra,
       },
