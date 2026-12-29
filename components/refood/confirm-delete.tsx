@@ -24,6 +24,7 @@ export function ConfirmDelete({
   title,
   description,
   onConfirm,
+  confirmLabel = "삭제",
 }: {
   /** The button that opens the dialog, without its content. */
   trigger: ReactElement;
@@ -31,6 +32,7 @@ export function ConfirmDelete({
   title: string;
   description: string;
   onConfirm: () => void;
+  confirmLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -51,7 +53,7 @@ export function ConfirmDelete({
               onConfirm();
             }}
           >
-            삭제
+            {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

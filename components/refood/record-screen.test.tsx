@@ -1,10 +1,17 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { CalendarScreen } from "@/components/refood/calendar-screen";
 import { RecordScreen } from "@/components/refood/record-screen";
+import { RecommendScreen } from "@/components/refood/recommend-screen";
 import { ShoppingScreen } from "@/components/refood/shopping-screen";
-import { addIngredient } from "@/lib/refood/state";
+import {
+  addIngredient,
+  addMember,
+  currentMembers,
+  removeMember,
+  renameMember,
+} from "@/lib/refood/state";
 import { createFakeRepository } from "@/lib/refood/fake-repository";
 import { configureRefood, loadRefood, updateRefood } from "@/lib/refood/store";
 
@@ -34,7 +41,13 @@ beforeEach(async () => {
       addIngredient(state, { name, expiresOn }, "2026-12-17")
     );
   }
+  for (const name of ["아빠", "첫째", "둘째", "막내"]) {
+    await updateRefood((state) => addMember(state, name));
+  }
 });
+
+const memberId = (name: string) =>
+  currentMembers(savedState()).find((member) => member.name === name)!.id;
 
 afterEach(() => {
   vi.useRealTimers();
@@ -76,27 +89,82 @@ describe("식사 기록", () => {
     render(<RecordScreen recipeId="steamed-egg" />);
 
     expect(
-      within(screen.getByRole("group", { name: "형 반응" })).getByRole("button", {
+      within(screen.getByRole("group", { name: "첫째 반응" })).getByRole("button", {
         name: "표시 안 함",
       })
     ).toHaveAttribute("aria-pressed", "true");
 
     fireEvent.change(screen.getByLabelText("코멘트"), {
-      target: { value: "희가 두 그릇 먹음" },
+      target: { value: "두 그릇 먹음" },
     });
-    chooseReaction("인", "잘 먹음");
-    chooseReaction("희", "잘 먹음");
-    chooseReaction("하", "싫어함");
-    chooseReaction("하", "표시 안 함");
-    chooseReaction("하", "싫어함");
+    chooseReaction("아빠", "잘 먹음");
+    chooseReaction("둘째", "잘 먹음");
+    chooseReaction("막내", "싫어함");
+    chooseReaction("막내", "표시 안 함");
+    chooseReaction("막내", "싫어함");
     await save();
 
     showCalendar("2026-12-17");
     const meal = screen.getByRole("article", { name: "계란찜" });
-    expect(meal).toHaveTextContent("희가 두 그릇 먹음");
-    expect(meal).toHaveTextContent("잘 먹음인, 희");
-    expect(meal).toHaveTextContent("싫어함하");
-    expect(meal).not.toHaveTextContent("형");
+    expect(meal).toHaveTextContent("두 그릇 먹음");
+    expect(meal).toHaveTextContent("잘 먹음아빠, 둘째");
+    expect(meal).toHaveTextContent("싫어함막내");
+    expect(meal).not.toHaveTextContent("첫째");
+  });
+
+  test("식구 반응에는 계정의 현재 식구만 추가한 순서대로 나온다", async () => {
+    await updateRefood((state) => removeMember(state, memberId("첫째")));
+
+    render(<RecordScreen recipeId="steamed-egg" />);
+
+    const reactions = screen.getByRole("group", { name: "식구 반응" });
+    expect(
+      within(reactions)
+        .getAllByRole("group", { name: / 반응$/ })
+        .map((group) => group.getAttribute("aria-label"))
+    ).toEqual(["아빠 반응", "둘째 반응", "막내 반응"]);
+  });
+
+  test("식구가 없으면 설정으로 가는 안내가 나오고 반응 없이 기록된다", async () => {
+    for (const name of ["아빠", "첫째", "둘째", "막내"]) {
+      await updateRefood((state) => removeMember(state, memberId(name)));
+    }
+
+    render(<RecordScreen recipeId="steamed-egg" />);
+
+    const reactions = screen.getByRole("group", { name: "식구 반응" });
+    expect(within(reactions).queryAllByRole("button")).toHaveLength(0);
+    expect(within(reactions).getByRole("link", { name: /설정/ })).toHaveAttribute(
+      "href",
+      "/settings"
+    );
+    await save();
+
+    expect(savedState().meals).toHaveLength(1);
+    expect(savedState().meals[0].reactions).toEqual({});
+  });
+
+  test("이름을 바꾼 식구와 뺀 식구의 지난 반응이 달력과 추천 카드에 남는다", async () => {
+    render(<RecordScreen recipeId="steamed-egg" />);
+    chooseReaction("아빠", "잘 먹음");
+    chooseReaction("첫째", "싫어함");
+    await save();
+    cleanup();
+
+    await updateRefood((state) => renameMember(state, memberId("아빠"), "남편"));
+    await updateRefood((state) => removeMember(state, memberId("첫째")));
+
+    showCalendar("2026-12-17");
+    const meal = screen.getByRole("article", { name: "계란찜" });
+    expect(meal).toHaveTextContent("잘 먹음남편");
+    expect(meal).toHaveTextContent("싫어함첫째");
+    expect(meal).not.toHaveTextContent("아빠");
+    cleanup();
+
+    render(<RecommendScreen />);
+    const past = screen.getByRole("group", { name: "지난 반응" });
+    expect(past).toHaveTextContent("잘 먹음남편");
+    expect(past).toHaveTextContent("싫어함첫째");
   });
 
   test("체크한 재료는 재고에서 빠지고 장보기 목록에 들어가며, 체크하지 않은 재료는 남는다", async () => {

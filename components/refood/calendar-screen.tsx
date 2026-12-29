@@ -35,7 +35,7 @@ import {
   todayIso,
   type IsoDate,
 } from "@/lib/refood/date";
-import { deleteMeal, mealsOn, type RefoodState } from "@/lib/refood/state";
+import { deleteMeal, familyMembers, mealsOn, type RefoodState } from "@/lib/refood/state";
 import { updateRefood, useRefood } from "@/lib/refood/store";
 
 export function CalendarScreen({ initialDate }: { initialDate?: string }) {
@@ -160,7 +160,7 @@ function MealCalendar({
                 )}
               </CardHeader>
               <CardContent>
-                <MemberReactions reactions={meal.reactions} />
+                <MemberReactions members={familyMembers(state)} reactions={meal.reactions} />
               </CardContent>
             </Card>
           ))

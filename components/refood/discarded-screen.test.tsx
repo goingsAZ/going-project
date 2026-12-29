@@ -170,7 +170,7 @@ async function cookWith(name: string, on: string) {
     const added = addIngredient(state, { name, expiresOn: on }, on);
     return recordMeal(
       added,
-      { date: on, recipeName: "찌개", comment: "", reactions: noReactions(), usedUp: [name] },
+      { date: on, recipeName: "찌개", comment: "", reactions: noReactions([]), usedUp: [name] },
       on
     );
   });
