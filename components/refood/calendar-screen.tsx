@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarDaysIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { CalendarDaysIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { ko } from "react-day-picker/locale";
 
 import { ConfirmDelete } from "@/components/refood/confirm-delete";
@@ -132,6 +132,13 @@ function MealCalendar({
                 <CardTitle id={`meal-${meal.id}`}>{meal.recipeName}</CardTitle>
                 <CardAction className="flex items-center gap-2">
                   {meal.mealType && <Badge variant="secondary">{meal.mealType}</Badge>}
+                  <Link
+                    href={`/record/edit/${meal.id}`}
+                    aria-label={`${meal.recipeName} 기록 수정`}
+                    className={buttonVariants({ size: "icon-sm", variant: "ghost" })}
+                  >
+                    <PencilIcon />
+                  </Link>
                   <ConfirmDelete
                     trigger={
                       <Button

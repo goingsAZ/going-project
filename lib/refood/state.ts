@@ -343,25 +343,52 @@ export function noReactions(members: FamilyMember[]): Reactions {
 }
 
 /**
- * Saves a meal. Each used-up ingredient leaves the fridge (the copy that
- * expires first) and goes on the shopping list.
+ * Each name leaves the fridge (the copy that expires first) and goes on the
+ * shopping list.
  */
-export function recordMeal(
-  state: RefoodState,
-  input: Omit<MealRecord, "id">,
-  today: IsoDate
-): RefoodState {
-  let next: RefoodState = {
-    ...state,
-    meals: [...state.meals, { ...input, id: newId() }],
-  };
-  for (const name of input.usedUp) {
+function consumeIngredients(state: RefoodState, names: string[], today: IsoDate): RefoodState {
+  let next = state;
+  for (const name of names) {
     const item = sortedInventory(next).find((other) => other.name === name);
     next = item
       ? removeFromInventory(next, item, "used", today)
       : { ...next, shopping: addToShopping(next.shopping, name, today) };
   }
   return next;
+}
+
+/** Saves a meal and uses up the ingredients it marks. */
+export function recordMeal(
+  state: RefoodState,
+  input: Omit<MealRecord, "id">,
+  today: IsoDate
+): RefoodState {
+  const meals = [...state.meals, { ...input, id: newId() }];
+  return consumeIngredients({ ...state, meals }, input.usedUp, today);
+}
+
+/**
+ * Overwrites a meal record. Only ingredients it did not already mark are used
+ * up, and earlier marks are never taken back
+ * (docs/decisions/ingredient-usage.md). A deleted record is not brought back.
+ */
+export function updateMeal(
+  state: RefoodState,
+  id: string,
+  input: Omit<MealRecord, "id">,
+  today: IsoDate
+): RefoodState {
+  const meal = state.meals.find((other) => other.id === id);
+  if (!meal) return state;
+  const added = input.usedUp.filter((name) => !meal.usedUp.includes(name));
+  const updated: MealRecord = {
+    ...input,
+    id,
+    reactions: { ...meal.reactions, ...input.reactions },
+    usedUp: [...meal.usedUp, ...added],
+  };
+  const meals = state.meals.map((other) => (other === meal ? updated : other));
+  return consumeIngredients({ ...state, meals }, added, today);
 }
 
 /**
