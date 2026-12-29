@@ -7,4 +7,5 @@
 - [skill-installation](skill-installation.md) — Read when installing, updating, or editing project skills, or wondering why `.claude/skills` holds copies instead of symlinks.
 - [data-storage](data-storage.md) — Read when deciding where app data lives, adding family sharing, or migrating saved records.
 - [menu-recommendation](menu-recommendation.md) — Read when changing which menus are recommended, their order, the recipe list, or how family reactions affect recommendations.
+- [family-members](family-members.md) — Read when changing who appears in meal reactions, the family member list, or how renaming or removing a member affects past records.
 - [ingredient-usage](ingredient-usage.md) — Read when changing how ingredients leave the fridge, the shopping list, used-up or discard records, or meal record deletion.
